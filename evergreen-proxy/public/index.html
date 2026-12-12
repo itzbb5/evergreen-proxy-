@@ -187,7 +187,12 @@ const popularGames=[
   {name:'Cookie Clicker',url:'https://cookieclicker.com/',category:'Idle'}
 ];
 let games=store.get('relay-games',null);
-if(!Array.isArray(games)){games=popularGames.map(g=>({name:g.name,url:g.url,category:g.category}));store.set('relay-games',games)}
+if(!Array.isArray(games))games=[];
+const savedUrls=new Set(games.map(g=>g.url));
+popularGames.forEach(g=>{
+  if(!savedUrls.has(g.url)){games.push({name:g.name,url:g.url,category:g.category})}
+});
+store.set('relay-games',games);
 function renderGames(){const l=$('#gameList');l.textContent='';
 games.forEach((g,i)=>{const w=document.createElement('div');
 const a=document.createElement('a');a.className='tile';a.href=g.url;a.target='_blank';a.rel='noopener';a.textContent=g.name;
