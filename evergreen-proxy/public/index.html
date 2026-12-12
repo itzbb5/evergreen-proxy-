@@ -299,6 +299,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)dispatchEve
 /* games: saved games and embedded picks */
 const popularGames=[
   {name:'Retro Bowl',url:'https://retro-bowl-plus.vercel.app/',category:'Sports'},
+  {name:'Basket Bros',url:'https://7010972-alt.github.io/Basket/',category:'Sports'},
   {name:'OvO',url:'https://ovo-game.github.io/',category:'Platformer'},
   {name:'Basketball Stars',url:'https://basketball-stars.io/',category:'Sports'},
   {name:'Basketball Legends',url:'https://basketballlegends.io/',category:'Sports'},
@@ -316,6 +317,10 @@ if(!store.get('relay-games-seeded',false)){
 const urls=new Set(games.map(g=>g.url));
 popularGames.forEach(g=>{if(!urls.has(g.url))games.push(g)});
 store.set('relay-games-seeded',true)}
+if(!store.get('relay-basketbros-added',false)){
+if(!games.some(g=>g.name==='Basket Bros'||g.url==='https://7010972-alt.github.io/Basket/')){
+games.push({name:'Basket Bros',url:'https://7010972-alt.github.io/Basket/',category:'Sports'})}
+store.set('relay-basketbros-added',true)}
 store.set('relay-games',games);
 function playGame(game){if(!/^https:\/\//i.test(game.url)){ $('#gameMsg').textContent='Embedded games need an HTTPS address.';$('#gameMsg').hidden=false;return}
 $('#gameMsg').hidden=true;$('#playingName').textContent=game.name;$('#openGame').href=game.url;
