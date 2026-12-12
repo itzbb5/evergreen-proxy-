@@ -1,8 +1,11 @@
 import express from "express";
 import dns from "node:dns/promises";
 import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = express();
+const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 const PREFIX = "/service/?url=";
 
 // --- safety: never let the proxy reach private networks ---
@@ -73,7 +76,7 @@ app.get("/service/", async (req, res) => {
   }
 });
 
-app.get("/Evergreen.html", (_req, res) => res.sendFile("public/index.html", { root: process.cwd() }));
-app.use(express.static("public"));
+app.get("/Evergreen.html", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "Evergreen.html")));
+app.use(express.static(PUBLIC_DIR));
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Evergreen is running on port ${port}`));
