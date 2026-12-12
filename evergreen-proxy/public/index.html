@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evergreen</title>
+<meta name="claude:search" content="A five-tab web hub called Evergreen with Games, Proxy, Music, Movies and Settings. It has a playable Snake game, a proxy address bar that loads pages through a server you configure, a local music player for audio files from your device, and a movies placeholder. Looks like a dark indigo dashboard with a side rail; similar to an unblocked games portal.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f6f4ff;--surface:#fff;--line:#ddd8f5;--text:#1d1840;--muted:#5f5a8a;--accent:#1f8a5b;--on-accent:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15122b;--surface:#1f1b3f;--line:#342d63;--text:#ece9ff;--muted:#a59fd0;--accent:#5fd39a;--on-accent:#15122b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15122b;--surface:#1f1b3f;--line:#342d63;--text:#ece9ff;--muted:#a59fd0;--accent:#5fd39a;--on-accent:#15122b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:210px 1fr}
+.rail{position:sticky;top:0;align-self:start;height:100vh;padding:28px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:800;font-size:28px;letter-spacing:-.03em;margin:0 0 20px 10px}
+.rail a{display:block;padding:10px 12px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+.rail a:hover{color:var(--text)}
+.rail a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:36px clamp(18px,4vw,48px);max-width:900px;width:100%}
+h1{font-size:34px;letter-spacing:-.03em;margin:0 0 6px;font-weight:800}
+h2{font-size:18px;margin:28px 0 10px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:60ch}
+.view[hidden]{display:none}
+button,.btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+input[type=text],input[type=url],select{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input[type=text],.row input[type=url]{flex:1 1 200px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.tile{display:block;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:600;overflow-wrap:anywhere;transition:transform .12s ease,border-color .12s ease}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.tile small{display:block;color:var(--muted);font-weight:400}
+#snake{width:100%;max-width:320px;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;display:block;margin:12px 0;background:var(--bg)}
+.pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;margin-top:8px}
+.pad button{padding:10px 0}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+#frame{width:100%;height:60vh;min-height:320px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:14px}
+.note{color:var(--muted);font-size:14px}
+.list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.list button{width:100%;text-align:left;font-weight:400}
+.list button[aria-current="true"]{border-color:var(--accent);font-weight:600}
+audio{width:100%;margin-top:12px}
+.swatches{display:flex;gap:10px}
+.swatches button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.swatches button[aria-pressed="true"]{border-color:var(--text)}
+.field{display:grid;gap:6px;margin-bottom:18px}
+.field label,.field .lab{font-weight:600}
+.empty{text-align:center;padding:48px 18px;color:var(--muted)}
+@media (max-width:720px){
+body{display:block;padding-bottom:70px}
+.rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line);background:var(--bg);z-index:5;gap:2px}
+.brand{display:none}
+.rail a{padding:8px 6px;font-size:13px;text-align:center;flex:1}
+main{padding-top:24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Main">
+<p class="brand">Evergreen</p>
+<a href="#games" data-v="games">Games</a>
+<a href="#proxy" data-v="proxy">Proxy</a>
+<a href="#music" data-v="music">Music</a>
+<a href="#movies" data-v="movies">Movies</a>
+<a href="#prefs" data-v="prefs">Settings</a>
+</nav>
+<main>
+
+<section class="view" id="v-games" hidden>
+<h1>Games</h1>
+<p class="sub">Play Snake right here, or jump into a popular browser game.</p>
+<div class="panel">
+<div class="row"><strong>Snake</strong><span class="note">Score: <span id="score">0</span></span></div>
+<canvas id="snake" width="320" height="320" aria-label="Snake game board"></canvas>
+<div class="row"><button class="primary" id="snakeBtn">Start</button><span class="note">Use the arrow keys or the buttons.</span></div>
+<div class="pad" aria-label="Snake controls"><button class="u" data-k="ArrowUp" aria-label="Up">↑</button><button class="l" data-k="ArrowLeft" aria-label="Left">←</button><button class="d" data-k="ArrowDown" aria-label="Down">↓</button><button class="r" data-k="ArrowRight" aria-label="Right">→</button></div>
+</div>
+<h2>Your game links</h2>
+<form class="row" id="gameForm">
+<input type="text" id="gName" placeholder="Game name" required aria-label="Game name">
+<input type="url" id="gUrl" placeholder="https://…" required aria-label="Game address">
+<button class="primary">Add game</button>
+</form>
+<div class="games" id="gameList"></div>
+<p class="note" id="gameEmpty">No saved games yet. Add a name and address above.</p>
+</section>
+
+<section class="view" id="v-proxy" hidden>
+<h1>Proxy</h1>
+<p class="sub">Type a web address or a search. Pages load through this site’s built-in proxy.</p>
+<form class="row" id="proxyForm">
+<input type="text" id="pUrl" placeholder="Search or enter an address" aria-label="Address or search" autocomplete="off">
+<button class="primary">Go</button>
+<button type="button" id="pNew">Open in new tab</button>
+</form>
+<p class="note" id="pMsg"></p>
+<iframe id="frame" title="Proxied page" hidden></iframe>
+</section>
+
+<section class="view" id="v-music" hidden>
+<h1>Music</h1>
+<p class="sub">Add audio files from your device and play them in order. Files stay on your device and aren’t uploaded.</p>
+<div class="row"><label class="btn primary" for="mFiles">Add songs</label><input type="file" id="mFiles" accept="audio/*" multiple hidden></div>
+<audio id="player" controls></audio>
+<ul class="list" id="tracks"></ul>
+<p class="note" id="mEmpty">Your queue is empty. Add songs to start listening.</p>
+</section>
+
+<section class="view" id="v-movies" hidden>
+<h1>Movies</h1>
+<div class="panel empty"><strong>Movies are on the way.</strong><br>This tab is reserved for a movie library. Nothing to watch yet.</div>
+</section>
+
+<section class="view" id="v-prefs" hidden>
+<h1>Settings</h1>
+<p class="sub">Changes save automatically in this browser.</p>
+<div class="field"><span class="lab">Theme</span>
+<select id="sTheme" aria-label="Theme"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+<div class="field"><span class="lab">Accent color</span>
+<div class="swatches" id="sAccent">
+<button data-c="" aria-label="Default" style="background:var(--accent)"></button>
+<button data-c="#ff7a90" aria-label="Coral" style="background:#ff7a90"></button>
+<button data-c="#3b9cf0" aria-label="Sky" style="background:#3b9cf0"></button>
+<button data-c="#f0a23b" aria-label="Amber" style="background:#f0a23b"></button>
+</div></div>
+<div class="field"><label for="sProxy">Custom proxy address</label>
+<input type="text" id="sProxy" placeholder="/service/?url=" autocomplete="off">
+<span class="note">Leave this empty to use the proxy built into this site.</span></div>
+<div class="field"><label for="sSearch">Search engine</label>
+<select id="sSearch"><option value="https://duckduckgo.com/?q=">DuckDuckGo</option><option value="https://www.bing.com/search?q=">Bing</option><option value="https://www.google.com/search?q=">Google</option></select></div>
+<button id="sReset">Reset all settings</button>
+</section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const views=['games','proxy','music','movies','prefs'];
+function show(){let h=location.hash.slice(1);if(!views.includes(h))h='games';
+$$('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
+$$('.rail a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===h?'page':'false'))}
+addEventListener('hashchange',show);show();
+
+/* settings */
+const cfg=Object.assign({theme:'auto',accent:'',proxy:'',search:'https://duckduckgo.com/?q='},store.get('relay-cfg',{}));
+function apply(){const r=document.documentElement;
+if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.theme);
+if(cfg.accent)r.style.setProperty('--accent',cfg.accent);else r.style.removeProperty('--accent');
+$$('#sAccent button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cfg.accent));
+$('#sTheme').value=cfg.theme;$('#sProxy').value=cfg.proxy;$('#sSearch').value=cfg.search}
+function save(){store.set('relay-cfg',cfg);apply()}
+$('#sTheme').onchange=e=>{cfg.theme=e.target.value;save()};
+$('#sAccent').onclick=e=>{const b=e.target.closest('button');if(b){cfg.accent=b.dataset.c;save()}};
+$('#sProxy').oninput=e=>{cfg.proxy=e.target.value.trim();store.set('relay-cfg',cfg)};
+$('#sSearch').onchange=e=>{cfg.search=e.target.value;save()};
+$('#sReset').onclick=()=>{cfg.theme='auto';cfg.accent='';cfg.proxy='';cfg.search='https://duckduckgo.com/?q=';save()};
+apply();
+
+/* proxy */
+function target(q){q=q.trim();if(!q)return'';
+if(/^https?:\/\//i.test(q))return q;
+if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;
+return cfg.search+encodeURIComponent(q)}
+function proxied(q){const t=target(q);return t?(cfg.proxy||'/service/?url=')+encodeURIComponent(t):''}
+$('#proxyForm').onsubmit=e=>{e.preventDefault();const u=proxied($('#pUrl').value);
+if(!u){$('#pMsg').textContent='Enter an address or a search first.';return}
+$('#pMsg').textContent='';const f=$('#frame');f.hidden=false;f.src=u};
+$('#pNew').onclick=()=>{const u=proxied($('#pUrl').value);if(u)window.open(u,'_blank','noopener')};
+
+/* games: popular picks and saved links */
+const popularGames=[
+  {name:'Retro Bowl',url:'https://www.retro-bowl.com/',category:'Sports'},
+  {name:'OvO',url:'https://ovo-game.github.io/',category:'Platformer'},
+  {name:'Basketball Stars',url:'https://basketball-stars.io/',category:'Sports'},
+  {name:'Basketball Legends',url:'https://basketballlegends.io/',category:'Sports'},
+  {name:'1v1.LOL',url:'https://1v1.lol/',category:'Action'},
+  {name:'Drive Mad',url:'https://drivemad.net/',category:'Driving'},
+  {name:'Drift Boss',url:'https://driftboss.io/',category:'Driving'},
+  {name:'Run 3',url:'https://run3.io/',category:'Platformer'},
+  {name:'Slope',url:'https://slopegame.io/',category:'Arcade'},
+  {name:'Cookie Clicker',url:'https://cookieclicker.com/',category:'Idle'}
+];
+let games=store.get('relay-games',null);
+if(!Array.isArray(games)){games=popularGames.map(g=>({name:g.name,url:g.url,category:g.category}));store.set('relay-games',games)}
+function renderGames(){const l=$('#gameList');l.textContent='';
+games.forEach((g,i)=>{const w=document.createElement('div');
+const a=document.createElement('a');a.className='tile';a.href=g.url;a.target='_blank';a.rel='noopener';a.textContent=g.name;
+const s=document.createElement('small');s.textContent=g.category||'Opens in a new tab';a.appendChild(s);
+const x=document.createElement('button');x.textContent='Remove';x.style.marginTop='6px';x.onclick=()=>{games.splice(i,1);store.set('relay-games',games);renderGames()};
+w.append(a,x);l.appendChild(w)});
+$('#gameEmpty').hidden=games.length>0}
+$('#gameForm').onsubmit=e=>{e.preventDefault();const url=$('#gUrl').value.trim();
+if(!/^https?:\/\//i.test(url))return;
+games.push({name:$('#gName').value.trim(),url});store.set('relay-games',games);e.target.reset();renderGames()};
+renderGames();
+
+/* snake */
+(function(){const c=$('#snake'),x=c.getContext('2d'),N=16,S=c.width/N;let s,d,nd,f,t,run=false,score=0;
+const root=document.documentElement,css=n=>getComputedStyle(root).getPropertyValue(n);
+function food(){let p;do{p={x:Math.random()*N|0,y:Math.random()*N|0}}while(s.some(q=>q.x===p.x&&q.y===p.y));return p}
+function reset(){s=[{x:8,y:8},{x:7,y:8}];d=nd={x:1,y:0};f=food();score=0;$('#score').textContent=0}
+function draw(){x.fillStyle=css('--bg');x.fillRect(0,0,c.width,c.height);
+x.fillStyle=css('--accent');x.fillRect(f.x*S+3,f.y*S+3,S-6,S-6);
+x.fillStyle=css('--text');s.forEach(q=>x.fillRect(q.x*S+1,q.y*S+1,S-2,S-2))}
+function stop(){run=false;clearInterval(t);$('#snakeBtn').textContent='Play again'}
+function step(){d=nd;const h={x:(s[0].x+d.x+N)%N,y:(s[0].y+d.y+N)%N};
+if(s.some(q=>q.x===h.x&&q.y===h.y)){stop();return}
+s.unshift(h);if(h.x===f.x&&h.y===f.y){score++;$('#score').textContent=score;f=food()}else s.pop();draw()}
+function start(){reset();run=true;clearInterval(t);t=setInterval(step,110);$('#snakeBtn').textContent='Restart';draw()}
+const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+function turn(k){const v=dirs[k];if(v&&(v[0]!==-d.x||v[1]!==-d.y))nd={x:v[0],y:v[1]}}
+$('#snakeBtn').onclick=start;
+$$('.pad button').forEach(b=>b.onclick=()=>turn(b.dataset.k));
+addEventListener('keydown',e=>{if(run&&dirs[e.key]&&!$('#v-games').hidden&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();turn(e.key)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)stop()});
+addEventListener('hashchange',()=>{if(run&&location.hash!=='#games')stop()});
+reset();draw()})();
+
+/* music */
+(function(){const p=$('#player'),ul=$('#tracks');let q=[],cur=-1;
+function render(){ul.textContent='';q.forEach((t,i)=>{const li=document.createElement('li'),b=document.createElement('button');
+b.textContent=t.name;b.setAttribute('aria-current',i===cur);b.onclick=()=>play(i);li.appendChild(b);ul.appendChild(li)});
+$('#mEmpty').hidden=q.length>0}
+function play(i){cur=i;p.src=q[i].url;p.play().catch(()=>{});render()}
+$('#mFiles').onchange=e=>{const had=q.length;[...e.target.files].forEach(f=>q.push({name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f)}));
+e.target.value='';render();if(!had&&q.length)play(0)};
+p.onended=()=>{if(cur+1<q.length)play(cur+1)};render()})();
+</script>
+</body>
+</html>
