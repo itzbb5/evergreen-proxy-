@@ -71,6 +71,10 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .gtabs button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold)}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
 .tile{display:block;padding:16px;border:3px solid var(--ink);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:800;overflow-wrap:anywhere;box-shadow:4px 4px 0 var(--ink)}
+.game-cover{display:grid;place-items:center;width:100%;aspect-ratio:1;margin-bottom:10px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--gold);font:400 44px/1 "Bowlby One","Arial Black",Impact,sans-serif;overflow:hidden}
+.game-cover img{width:100%;height:100%;object-fit:cover}
+.game-cover img[hidden]{display:none}
+.game-cover-edit{width:100%;padding:6px 10px;margin-top:8px;font-size:14px}
 .tile small{display:block;color:var(--muted);font-weight:600}
 .game-screen iframe{width:100%;height:72vh;min-height:320px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:6px 6px 0 var(--ink);margin-top:14px}
 .game-screen:fullscreen{width:100vw;height:100vh;overflow:auto;border-radius:0}
@@ -238,6 +242,7 @@ h1{font-size:32px}
 <form class="row" id="gameForm">
 <input type="text" id="gName" placeholder="Game name" required aria-label="Game name">
 <input type="url" id="gUrl" placeholder="https://…" required aria-label="Game address">
+<input type="url" id="gImage" placeholder="Cover image URL (optional)" aria-label="Cover image URL">
 <button class="primary">Add game</button>
 </form>
 <div class="games" id="gameList"></div>
@@ -529,13 +534,37 @@ function closeGame(){$('#gameFrame').src='about:blank';$('#gamePlayer').hidden=t
 $('#closeGame').onclick=closeGame;
 function renderGames(){const l=$('#gameList');l.textContent='';
 games.forEach(g=>{const w=document.createElement('div');
-const a=document.createElement('button');a.type='button';a.className='tile';a.textContent=g.name;a.onclick=()=>playGame(g);
+const a=document.createElement('button');a.type='button';a.className='tile';a.onclick=()=>playGame(g);
+const cover=document.createElement('span');cover.className='game-cover';cover.setAttribute('aria-hidden','true');
+const fallback=document.createElement('span');fallback.textContent=(g.name||'?').trim().charAt(0).toUpperCase()||'?';
+cover.appendChild(fallback);
+if(typeof g.image==='string'&&/^https:\/\//i.test(g.image)){
+const image=document.createElement('img');image.src=g.image;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';
+image.onload=()=>fallback.hidden=true;image.onerror=()=>image.hidden=true;cover.appendChild(image)
+}
+const title=document.createElement('span');title.textContent=g.name;a.append(cover,title);
 const s=document.createElement('small');s.textContent=(g.category||'Game')+' · Play here';a.appendChild(s);
-w.append(a);l.appendChild(w)});
+const edit=document.createElement('button');edit.type='button';edit.className='game-cover-edit';edit.textContent=g.image?'Change cover':'Add cover';
+edit.onclick=event=>{
+event.stopPropagation();
+const image=window.prompt('Enter an HTTPS image URL for this game cover. Leave blank to remove it.',g.image||'');
+if(image===null)return;
+const value=image.trim();
+if(value){
+try{if(new URL(value).protocol!=='https:')throw new Error('not https')}
+catch{$('#gameMsg').textContent='Cover images must use a valid HTTPS URL.';$('#gameMsg').hidden=false;return}
+g.image=value
+}else delete g.image;
+store.set('relay-games',games);renderGames()
+};
+w.append(a,edit);l.appendChild(w)});
 $('#gameEmpty').hidden=games.length>0}
 $('#gameForm').onsubmit=e=>{e.preventDefault();const url=$('#gUrl').value.trim();
 if(!/^https:\/\//i.test(url))return;
-games.push({name:$('#gName').value.trim(),url});store.set('relay-games',games);e.target.reset();renderGames()};
+const image=$('#gImage').value.trim();
+if(image){try{if(new URL(image).protocol!=='https:')throw new Error('not https')}
+catch{$('#gameMsg').textContent='Cover images must use a valid HTTPS URL.';$('#gameMsg').hidden=false;return}}
+games.push({name:$('#gName').value.trim(),url,...(image?{image}:{})});store.set('relay-games',games);e.target.reset();renderGames()};
 renderGames();
 
 /* duck clicker */
