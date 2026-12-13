@@ -226,6 +226,7 @@ h1{font-size:32px}
 <section class="view" id="v-proxy" hidden>
 <h1>Proxy</h1>
 <p class="sub">Browse pages through Evergreen. Open more tabs with +.</p>
+<p class="note">YouTube video links open in its privacy-enhanced player; the YouTube homepage and other complex sites may not support every feature.</p>
 <div class="ptabs" id="ptabs"></div>
 <form class="addressbar" id="addressForm"><input type="text" id="address" placeholder="Search or enter an address" aria-label="Search or enter an address"><button class="primary">Go</button></form>
 <div class="proxy-actions">
@@ -341,15 +342,37 @@ function proxyTarget(q){q=q.trim();if(!q)return'';
 if(/^https?:\/\//i.test(q))return q;
 if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;
 return'https://duckduckgo.com/?q='+encodeURIComponent(q)}
+function youtubeVideoId(value){
+try{
+const url=new URL(/^https?:\/\//i.test(value)?value:`https://${value}`);
+const host=url.hostname.toLowerCase().replace(/^www\./,'');
+if(host==='youtu.be'){
+const id=url.pathname.split('/').filter(Boolean)[0]||'';return/^[A-Za-z0-9_-]{11}$/.test(id)?id:''
+}
+if(host!=='youtube.com'&&!host.endsWith('.youtube.com'))return'';
+if(url.pathname==='/watch'){const id=url.searchParams.get('v')||'';return/^[A-Za-z0-9_-]{11}$/.test(id)?id:''}
+const match=url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
+const id=match?.[1]||'';return/^[A-Za-z0-9_-]{11}$/.test(id)?id:''
+}catch{return''}
+}
+function displayProxyUrl(tab,url){
+const videoId=youtubeVideoId(url);
+setProxyStatus(videoId?'Loading YouTube player':'Loading','loading');
+tab.frame.title=videoId?'YouTube video player':'Proxied web page';
+tab.frame.onload=()=>setProxyStatus(videoId?'YouTube player loaded':'Loaded','ready');
+tab.frame.onerror=()=>setProxyStatus(videoId?'YouTube player unavailable':'Unavailable','error');
+tab.frame.allow=videoId?'autoplay; encrypted-media; picture-in-picture; fullscreen':'';
+tab.frame.referrerPolicy=videoId?'strict-origin-when-cross-origin':'no-referrer';
+tab.frame.src=videoId
+?`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`
+:'/service/?url='+encodeURIComponent(url);
+$('#pMsg').textContent=videoId?'YouTube playback is loaded directly from YouTube; your network must allow the YouTube player.':''
+}
 function loadTab(q){const url=proxyTarget(q);if(!url){$('#pMsg').textContent='Enter an address or search first.';return}
 const tab=tabs[act];tab.url=q;tab.history.push(url);tab.history=tab.history.slice(-30);
 proxyHistory=proxyHistory.filter(v=>v.url!==url).slice(0,24);proxyHistory.unshift({url,title:q,at:Date.now()});
-store.set('evergreen-proxy-history',proxyHistory);
-setProxyStatus('Loading','loading');
-tab.frame.onload=()=>setProxyStatus('Loaded','ready');
-tab.frame.onerror=()=>setProxyStatus('Unavailable','error');
-tab.frame.src='/service/?url='+encodeURIComponent(url);
-renderProxyLists();saveProxyTabs();$('#pMsg').textContent='';renderProxy()}
+store.set('evergreen-proxy-history',proxyHistory);displayProxyUrl(tab,url);
+renderProxyLists();saveProxyTabs();renderProxy()}
 function mk(q=''){const frame=document.createElement('iframe');frame.className='pf';frame.title='Proxied web page';
 $('#frames').appendChild(frame);tabs.push({frame,title:'Tab '+(++count),url:'',history:[]});act=tabs.length-1;renderProxy();if(q)loadTab(q)}
 function renderProxy(){const bar=$('#ptabs');bar.textContent='';
@@ -390,14 +413,11 @@ addItems($('#proxyHistory'),proxyHistory)
 $('#proxyBack').onclick=()=>{
 const tab=tabs[act];if(!tab||tab.history.length<2)return;
 tab.history.pop();const previous=tab.history.at(-1);tab.url=previous;
-setProxyStatus('Loading','loading');
-tab.frame.onload=()=>setProxyStatus('Loaded','ready');
-tab.frame.src='/service/?url='+encodeURIComponent(previous);
+displayProxyUrl(tab,previous);
 saveProxyTabs();renderProxy()
 };
 $('#proxyReload').onclick=()=>{const tab=tabs[act];if(!tab?.url)return;
-setProxyStatus('Loading','loading');tab.frame.onload=()=>setProxyStatus('Loaded','ready');
-tab.frame.src='/service/?url='+encodeURIComponent(proxyTarget(tab.url))
+displayProxyUrl(tab,proxyTarget(tab.url))
 };
 $('#proxyBookmark').onclick=()=>{
 const tab=tabs[act];if(!tab?.url)return;
@@ -411,7 +431,7 @@ if(!tabs.length){
 try{
 const saved=JSON.parse(sessionStorage.getItem('evergreen-proxy-tabs')||'[]');
 if(Array.isArray(saved)&&saved.length){
-saved.forEach(t=>{mk();const tab=tabs.at(-1);tab.title=t.title||tab.title;tab.url=t.url||'';tab.history=Array.isArray(t.history)?t.history:[];if(tab.url)tab.frame.src='/service/?url='+encodeURIComponent(proxyTarget(tab.url))})
+saved.forEach(t=>{mk();const tab=tabs.at(-1);tab.title=t.title||tab.title;tab.url=t.url||'';tab.history=Array.isArray(t.history)?t.history:[];if(tab.url)displayProxyUrl(tab,proxyTarget(tab.url))})
 act=0
 }else mk(pendingQ)
 }catch{mk(pendingQ)}

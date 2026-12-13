@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node evergreen-proxy/server.js",
     "dev:cloudflare": "wrangler dev",
-    "deploy:cloudflare": "wrangler deploy"
+    "deploy:cloudflare": "wrangler deploy",
+    "test:cloudflare": "node --test evergreen-proxy/worker.test.js"
   },
   "dependencies": {
     "express": "^4.19.2"

@@ -79,14 +79,114 @@ function rateLimited(map, key, limit) {
 
 const wrap = (absoluteUrl) => PROXY_PREFIX + encodeURIComponent(absoluteUrl);
 
+function rewriteUrl(value, base) {
+  const raw = String(value).trim();
+  if (!raw || /^(#|data:|javascript:|mailto:|tel:|blob:)/i.test(raw)) return value;
+  try {
+    const target = new URL(raw, base);
+    if (!["http:", "https:"].includes(target.protocol)) return value;
+    return wrap(target.href);
+  } catch {
+    return value;
+  }
+}
+
+function rewriteSrcset(value, base, rewrite = rewriteUrl) {
+  let position = 0;
+  const candidates = [];
+  while (position < value.length) {
+    while (position < value.length && /[\s,]/.test(value[position])) position++;
+    if (position >= value.length) break;
+    const start = position;
+    while (position < value.length && !/\s/.test(value[position])) position++;
+    let url = value.slice(start, position);
+    const trailingCommas = url.match(/,+$/)?.[0] || "";
+    if (trailingCommas) url = url.slice(0, -trailingCommas.length);
+    let descriptor = "";
+    if (!trailingCommas) {
+      const descriptorStart = position;
+      while (position < value.length && value[position] !== ",") position++;
+      descriptor = value.slice(descriptorStart, position).trim();
+    }
+    if (url) candidates.push([rewrite(url, base), descriptor].filter(Boolean).join(" "));
+  }
+  return candidates.join(", ");
+}
+
+function bridgeScript(base) {
+  const safeBase = JSON.stringify(base).replace(/</g, "\\u003c");
+  return `<script>(() => {
+    const base = new URL(${safeBase});
+    const prefix = ${JSON.stringify(PROXY_PREFIX)};
+    const nativeFetch = window.fetch.bind(window);
+    function route(value) {
+      const raw = value instanceof Request ? value.url : value instanceof URL ? value.href : String(value);
+      if (!raw || /^(#|data:|javascript:|mailto:|tel:|blob:)/i.test(raw)) return value;
+      try {
+        const target = new URL(raw, base);
+        if (!/^https?:$/.test(target.protocol)) return value;
+        if (target.origin === location.origin && target.pathname === "/service/") return value;
+        return prefix + encodeURIComponent(target.href);
+      } catch {
+        return value;
+      }
+    }
+    window.fetch = function(input, init) {
+      if (input instanceof Request) {
+        const request = init === undefined ? input : new Request(input, init);
+        const url = route(request.url);
+        return nativeFetch(url === request.url ? request : new Request(url, request));
+      }
+      const url = route(input);
+      return nativeFetch(url === input ? input : url, init);
+    };
+    const open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function(method, url, ...args) {
+      return open.call(this, method, route(url), ...args);
+    };
+    const rewriteSet = ${rewriteSrcset.toString()};
+    const setAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function(name, value) {
+      if (/^(href|src|action|poster|data|formaction|xlink:href)$/i.test(name)) value = route(value);
+      else if (name.toLowerCase() === "srcset") value = rewriteSet(value, base, (url) => route(url));
+      return setAttribute.call(this, name, value);
+    };
+    for (const [type, properties] of [
+      [HTMLAnchorElement, ["href"]], [HTMLAreaElement, ["href"]], [HTMLLinkElement, ["href"]],
+      [HTMLImageElement, ["src"]], [HTMLScriptElement, ["src"]], [HTMLIFrameElement, ["src"]],
+      [HTMLFormElement, ["action"]], [HTMLVideoElement, ["src", "poster"]], [HTMLAudioElement, ["src"]],
+      [HTMLSourceElement, ["src"]], [HTMLTrackElement, ["src"]], [HTMLEmbedElement, ["src"]],
+      [HTMLObjectElement, ["data"]]
+    ]) {
+      for (const property of properties) {
+        const descriptor = Object.getOwnPropertyDescriptor(type.prototype, property);
+        if (descriptor?.set && descriptor.configurable) {
+          Object.defineProperty(type.prototype, property, {
+            ...descriptor,
+            set(value) { descriptor.set.call(this, route(value)); }
+          });
+        }
+      }
+    }
+  })();</script>`;
+}
+
 function rewriteHtml(html, base) {
-  return html
-    .replace(/(\s(?:href|src|action|poster)\s*=\s*)(["'])(.*?)\2/gi, (match, attribute, quote, value) => {
-      value = value.replace(/&amp;/g, "&").trim();
-      if (!value || /^(#|data:|javascript:|mailto:|tel:|blob:)/i.test(value)) return match;
-      try { return `${attribute}${quote}${wrap(new URL(value, base).href)}${quote}`; } catch { return match; }
-    })
+  const bridge = bridgeScript(base);
+  const rewritten = html
+    .replace(/(\s(?:href|src|action|poster|data|formaction|xlink:href)\s*=\s*)(["'])(.*?)\2/gi, (match, attribute, quote, value) =>
+      `${attribute}${quote}${rewriteUrl(value.replace(/&amp;/g, "&"), base)}${quote}`)
+    .replace(/(\s(?:href|src|action|poster|data|formaction|xlink:href)\s*=\s*)([^\s"'=<>`]+)/gi, (match, attribute, value) =>
+      `${attribute}${rewriteUrl(value.replace(/&amp;/g, "&"), base)}`)
+    .replace(/(\ssrcset\s*=\s*)(["'])(.*?)\2/gi, (match, attribute, quote, value) =>
+      `${attribute}${quote}${rewriteSrcset(value, base)}${quote}`)
+    .replace(/(\sstyle\s*=\s*)(["'])(.*?)\2/gi, (match, attribute, quote, value) =>
+      `${attribute}${quote}${rewriteCss(value, base)}${quote}`)
     .replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi, "");
+  if (/<head\b[^>]*>/i.test(rewritten)) {
+    return rewritten.replace(/<head\b[^>]*>/i, (head) => `${head}${bridge}`);
+  }
+  return `<head>${bridge}</head>${rewritten}`;
 }
 
 function rewriteCss(css, base) {
@@ -173,6 +273,12 @@ async function handleDiscordClaim(request, env) {
 }
 
 async function handleProxy(request, url) {
+  if (!["GET", "HEAD", "POST"].includes(request.method)) {
+    return new Response("This proxy only supports GET, HEAD, and POST requests.", {
+      status: 405,
+      headers: { allow: "GET, HEAD, POST" },
+    });
+  }
   const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
   if (rateLimited(requestHits, clientIp, 120)) {
     return new Response("Too many requests. Wait a minute and try again.", { status: 429 });
@@ -188,33 +294,54 @@ async function handleProxy(request, url) {
   if (isBlockedTarget(target)) return new Response("That address isn't allowed.", { status: 403 });
 
   try {
+    const requestHeaders = new Headers();
+    for (const name of ["accept", "accept-language", "content-type", "range"]) {
+      const value = request.headers.get(name);
+      if (value) requestHeaders.set(name, value);
+    }
+    requestHeaders.set("user-agent", request.headers.get("user-agent") || "Mozilla/5.0");
+    requestHeaders.set("origin", target.origin);
+    requestHeaders.set("referer", target.href);
+
+    let body;
+    if (request.method === "POST") {
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength > 2 * 1024 * 1024) return new Response("Request body is too large.", { status: 413 });
+      body = await request.arrayBuffer();
+      if (body.byteLength > 2 * 1024 * 1024) return new Response("Request body is too large.", { status: 413 });
+    }
     const upstream = await fetch(target, {
+      method: request.method,
       redirect: "manual",
-      headers: { "user-agent": request.headers.get("user-agent") || "Mozilla/5.0" },
+      headers: requestHeaders,
+      body,
     });
     const location = upstream.headers.get("location");
     if (upstream.status >= 300 && upstream.status < 400 && location) {
       return new Response(null, {
-        status: 302,
+        status: [301, 302, 303, 307, 308].includes(upstream.status) ? upstream.status : 302,
         headers: { location: new URL(wrap(new URL(location, target).href), url.origin).href },
       });
     }
 
     const type = upstream.headers.get("content-type") || "application/octet-stream";
+    const responseHeaders = new Headers({ "content-type": type });
+    const isText = /text\/(?:html|css)/i.test(type);
+    for (const name of ["cache-control", "content-disposition", "etag", "expires", "last-modified",
+      ...(isText ? [] : ["accept-ranges", "content-length", "content-range"])]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
     if ([204, 205, 304].includes(upstream.status)) {
-      return new Response(null, { status: upstream.status, headers: { "content-type": type } });
+      return new Response(null, { status: upstream.status, headers: responseHeaders });
     }
     if (/text\/html/i.test(type)) {
-      const headers = new Headers({ "content-type": type });
-      return new Response(rewriteHtml(await upstream.text(), target.href), { status: upstream.status, headers });
+      return new Response(rewriteHtml(await upstream.text(), target.href), { status: upstream.status, headers: responseHeaders });
     }
     if (/text\/css/i.test(type)) {
-      const headers = new Headers({ "content-type": type });
-      return new Response(rewriteCss(await upstream.text(), target.href), { status: upstream.status, headers });
+      return new Response(rewriteCss(await upstream.text(), target.href), { status: upstream.status, headers: responseHeaders });
     }
-    const headers = new Headers();
-    headers.set("content-type", type);
-    return new Response(upstream.body, { status: upstream.status, headers });
+    return new Response(request.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return new Response("Couldn't load that page. Check the address and try again.", { status: 502 });
   }
@@ -227,7 +354,7 @@ export default {
     if (url.pathname === "/api/discord/claim" && request.method === "POST") {
       return handleDiscordClaim(request, env);
     }
-    if (url.pathname === "/service/" && request.method === "GET") {
+    if (url.pathname === "/service/") {
       return handleProxy(request, url);
     }
     return env.ASSETS.fetch(request);

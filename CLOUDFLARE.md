@@ -21,3 +21,5 @@ The Cloudflare Worker serves the existing `evergreen-proxy/public` site and hand
 The Worker URL is printed by Wrangler after deployment. Add that URL to Supabase's allowed redirect URLs and configure a custom domain under **Workers & Pages → evergreen → Settings → Domains & Routes** if desired.
 
 The proxy denies private and local IP literals/hostnames. Cloudflare Workers do not expose Node's DNS lookup API, so DNS resolution is handled by the Workers runtime rather than checked by the app. Add Cloudflare rate-limiting rules for `/service/*` and `/api/discord/claim` in the dashboard for account-wide limits across Worker isolates.
+
+The proxy rewrites page assets and common `fetch`/XHR requests, supports GET/HEAD and bounded POST requests, and preserves byte-range responses. Individual YouTube video links use YouTube's privacy-enhanced embed; playback still requires the viewer's network to allow YouTube. The full YouTube homepage and other highly interactive sites may remain partially incompatible.
