@@ -340,7 +340,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)dispatchEve
 /* games: saved games and embedded picks */
 const popularGames=[
   {name:'Retro Bowl',url:'https://retro-bowl-plus.vercel.app/',category:'Sports'},
-  {name:'Retro Bowl College',url:'https://retrobowlcollegeunblocked.github.io/',category:'Sports'},
+  {name:'Retro Bowl College',url:'/retrobowlcollege/',category:'Sports'},
   {name:'Basket Bros',url:'https://7010972-alt.github.io/Basket/',category:'Sports'},
   {name:'OvO',url:'https://ovo-game.github.io/',category:'Platformer'},
   {name:'Basketball Stars',url:'https://basketball-stars.io/',category:'Sports'},
@@ -356,6 +356,7 @@ let games=store.get('relay-games',store.get('evergreen-games',[]));
 if(!Array.isArray(games))games=[];
 games.forEach(g=>{
 if(g.name==='Retro Bowl'&&g.url==='https://www.retro-bowl.com/')g.url='https://retro-bowl-plus.vercel.app/';
+if(g.name==='Retro Bowl College'&&(g.url==='https://retrobowlcollegeunblocked.github.io/'||g.url==='https://dagamerzone.github.io/RetroBowlCollege/'))g.url='/retrobowlcollege/';
 if(g.name==='Slope'&&g.url==='https://slopegame.io/')g.url='https://playslope.pages.dev/'});
 if(!store.get('relay-games-seeded',false)){
 const urls=new Set(games.map(g=>g.url));
@@ -366,13 +367,14 @@ if(!games.some(g=>g.name==='Basket Bros'||g.url==='https://7010972-alt.github.io
 games.push({name:'Basket Bros',url:'https://7010972-alt.github.io/Basket/',category:'Sports'})}
 store.set('relay-basketbros-added',true)}
 if(!store.get('relay-retro-bowl-college-added',false)){
-if(!games.some(g=>g.name==='Retro Bowl College'||g.url==='https://retrobowlcollegeunblocked.github.io/')){
-games.push({name:'Retro Bowl College',url:'https://retrobowlcollegeunblocked.github.io/',category:'Sports'})}
+if(!games.some(g=>g.name==='Retro Bowl College'||g.url=== '/retrobowlcollege/')){
+games.push({name:'Retro Bowl College',url:'/retrobowlcollege/',category:'Sports'})}
 store.set('relay-retro-bowl-college-added',true)}
 store.set('relay-games',games);
-function playGame(game){if(!/^https:\/\//i.test(game.url)){ $('#gameMsg').textContent='Embedded games need an HTTPS address.';$('#gameMsg').hidden=false;return}
-$('#gameMsg').hidden=true;$('#playingName').textContent=game.name;$('#openGame').href=game.url;
-$('#gameFrame').src=game.url;$('#gamePlayer').hidden=false;$('#gamePlayer').scrollIntoView({behavior:'smooth',block:'start'})}
+function playGame(game){if(!/^https:\/\//i.test(game.url)&&!game.url.startsWith('/')){ $('#gameMsg').textContent='Embedded games need an HTTPS address.';$('#gameMsg').hidden=false;return}
+const gameUrl=game.url.startsWith('/')?new URL(game.url,location.origin).href:game.url;
+$('#gameMsg').hidden=true;$('#playingName').textContent=game.name;$('#openGame').href=gameUrl;
+$('#gameFrame').src=gameUrl;$('#gamePlayer').hidden=false;$('#gamePlayer').scrollIntoView({behavior:'smooth',block:'start'})}
 function closeGame(){$('#gameFrame').src='about:blank';$('#gamePlayer').hidden=true}
 $('#closeGame').onclick=closeGame;
 function renderGames(){const l=$('#gameList');l.textContent='';
