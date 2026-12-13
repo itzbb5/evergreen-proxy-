@@ -58,6 +58,13 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .search input{flex:1;border:0;background:none;color:var(--text);font:700 20px/1 "Bricolage Grotesque",system-ui,sans-serif;padding:22px;min-width:0;border-radius:0}
 .search input:focus-visible{outline:none}
 .search button{border:0;border-left:4px solid var(--ink);border-radius:0;background:var(--accent);color:var(--on-accent);font-size:18px;padding:0 28px;box-shadow:none}
+.home-search-options{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+.home-search-options select{padding:7px 10px}
+.proxy-workspace{margin-top:30px;text-align:left}
+.proxy-home .hero .greet,.proxy-home .hero .clock,.proxy-home .hero .date,.proxy-home .hero .count,.proxy-home .hero .quick{display:none}
+.proxy-home .hero .home-title{font-size:clamp(28px,4vw,44px)}
+.proxy-home .hero .search{margin-top:16px}
+.proxy-home .proxy-workspace{margin-top:20px}
 .quick{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
 .quick a{padding:14px 24px;font-size:18px}
 .gtabs{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -167,9 +174,29 @@ h1{font-size:32px}
 <input type="text" id="hQ" placeholder="Search or enter an address" aria-label="Search or enter an address" autocomplete="off">
 <button>Search</button>
 </form>
+<div class="home-search-options"><label for="searchEngine">Search with</label><select id="searchEngine" aria-label="Search engine"><option value="bing">Bing</option><option value="google">Google</option><option value="brave">Brave Search</option></select></div>
 <p class="note" id="hMsg" role="status" style="margin-top:14px"></p>
 <div class="quick"><a class="btn primary" href="#games">Play games</a><a class="btn" href="#music">Music</a><a class="btn" href="#proxy">Open proxy</a></div>
 </div>
+<section class="proxy-workspace" id="proxyWorkspace" aria-label="Proxy browser">
+<h2>Browse from Home</h2>
+<p class="note">Search, switch tabs, or enter a website here without leaving the home screen.</p>
+<p class="note">YouTube video links open in its privacy-enhanced player; the YouTube homepage and other complex sites may not support every feature.</p>
+<div class="ptabs" id="ptabs"></div>
+<form class="addressbar" id="addressForm"><input type="text" id="address" placeholder="Search or enter an address" aria-label="Search or enter an address"><button class="primary">Go</button></form>
+<div class="proxy-actions">
+<button type="button" id="proxyBack" aria-label="Back">Back</button>
+<button type="button" id="proxyReload" aria-label="Reload">Reload</button>
+<button type="button" id="proxyBookmark">Bookmark</button>
+<span class="proxy-status" id="proxyStatus">Ready</span>
+</div>
+<div class="proxy-tools">
+<details><summary>Bookmarks</summary><ul class="proxy-list" id="proxyBookmarks"></ul></details>
+<details><summary>History</summary><ul class="proxy-list" id="proxyHistory"></ul></details>
+</div>
+<p class="note" id="pMsg" role="status"></p>
+<div id="frames"></div>
+</section>
 </section>
 
 <section class="view" id="v-games" hidden>
@@ -221,26 +248,6 @@ h1{font-size:32px}
 <iframe id="gameFrame" title="Game player" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" allowfullscreen></iframe>
 <p class="note">Some game sites block embedding. Use “Open in new tab” if a game does not load here.</p>
 </div>
-</section>
-
-<section class="view" id="v-proxy" hidden>
-<h1>Proxy</h1>
-<p class="sub">Browse pages through Evergreen. Text searches use Bing; open more tabs with +.</p>
-<p class="note">YouTube video links open in its privacy-enhanced player; the YouTube homepage and other complex sites may not support every feature.</p>
-<div class="ptabs" id="ptabs"></div>
-<form class="addressbar" id="addressForm"><input type="text" id="address" placeholder="Search or enter an address" aria-label="Search or enter an address"><button class="primary">Go</button></form>
-<div class="proxy-actions">
-<button type="button" id="proxyBack" aria-label="Back">Back</button>
-<button type="button" id="proxyReload" aria-label="Reload">Reload</button>
-<button type="button" id="proxyBookmark">Bookmark</button>
-<span class="proxy-status" id="proxyStatus">Ready</span>
-</div>
-<div class="proxy-tools">
-<details><summary>Bookmarks</summary><ul class="proxy-list" id="proxyBookmarks"></ul></details>
-<details><summary>History</summary><ul class="proxy-list" id="proxyHistory"></ul></details>
-</div>
-<p class="note" id="pMsg" role="status"></p>
-<div id="frames"></div>
 </section>
 
 <section class="view" id="v-music" hidden>
@@ -297,9 +304,11 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const views=['home','games','proxy','music','movies','prefs'];
 const cur=()=>{const h=location.hash.slice(1);return views.includes(h)?h:'home'};
 function show(){const h=cur();
-$$('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
+const visibleView=h==='proxy'?'home':h;
+$$('.view').forEach(v=>v.hidden=v.id!=='v-'+visibleView);
 $$('.rail a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===h?'page':'false'));
-if(h==='proxy')openProxy()}
+document.body.classList.toggle('proxy-home',h==='proxy');
+if(h==='proxy'||h==='home')openProxy()}
 addEventListener('hashchange',show);
 
 /* settings */
@@ -331,6 +340,10 @@ if(x<t0)x=new Date(d.getFullYear()+1,11,25);
 const n=Math.round((x-t0)/864e5);
 $('#xmas').textContent=n===0?'Merry Christmas!':n===1?'1 day until Christmas':n+' days until Christmas'}
 setInterval(tick,1000);
+const searchEngine=$('#searchEngine');
+const savedSearchEngine=store.get('evergreen-search-engine','bing');
+searchEngine.value=['bing','google','brave'].includes(savedSearchEngine)?savedSearchEngine:'bing';
+searchEngine.onchange=()=>store.set('evergreen-search-engine',searchEngine.value);
 
 /* proxy: multiple tabs through Evergreen's built-in proxy */
 const tabs=[];let act=-1,count=0;
@@ -341,7 +354,8 @@ if(!Array.isArray(proxyBookmarks))proxyBookmarks=[];
 function proxyTarget(q){q=q.trim();if(!q)return'';
 if(/^https?:\/\//i.test(q))return q;
 if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;
-return'https://www.bing.com/search?q='+encodeURIComponent(q)}
+const providers={bing:'https://www.bing.com/search?q=',google:'https://www.google.com/search?q=',brave:'https://search.brave.com/search?q='};
+return(providers[searchEngine.value]||providers.bing)+encodeURIComponent(q)}
 function youtubeVideoId(value){
 try{
 const url=new URL(/^https?:\/\//i.test(value)?value:`https://${value}`);
@@ -439,7 +453,6 @@ const url=proxyTarget(tab.url);if(proxyBookmarks.some(v=>v.url===url)){$('#pMsg'
 proxyBookmarks.unshift({title:tab.url,url});proxyBookmarks=proxyBookmarks.slice(0,100);
 store.set('evergreen-proxy-bookmarks',proxyBookmarks);renderProxyLists();$('#pMsg').textContent='Bookmark saved.'
 };
-let pendingQ='';
 function openProxy(){
 if(!tabs.length){
 try{
@@ -447,13 +460,16 @@ const saved=JSON.parse(sessionStorage.getItem('evergreen-proxy-tabs')||'[]');
 if(Array.isArray(saved)&&saved.length){
 saved.forEach(t=>{mk();const tab=tabs.at(-1);tab.title=t.title||tab.title;tab.url=t.url||'';tab.history=Array.isArray(t.history)?t.history:[];if(tab.url)displayProxyUrl(tab,proxyTarget(tab.url))})
 act=0
-}else mk(pendingQ)
-}catch{mk(pendingQ)}
-}else if(pendingQ)mk(pendingQ);pendingQ=''
+}else mk()
+}catch{mk()}
 }
-$('#homeSearch').onsubmit=e=>{e.preventDefault();pendingQ=$('#hQ').value.trim();
+}
+$('#homeSearch').onsubmit=e=>{e.preventDefault();const query=$('#hQ').value.trim();
 $('#hMsg').textContent='';$('#hQ').value='';
-if(location.hash==='#proxy')openProxy();else location.hash='#proxy'};
+if(!query)return;
+if(!tabs.length)mk();
+if(location.hash!=='#proxy')location.hash='#proxy';
+loadTab(query)};
 renderProxyLists();
 
 /* PWA install and offline shell */
