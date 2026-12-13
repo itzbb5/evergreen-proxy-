@@ -164,6 +164,18 @@ app.get("/service/", async (req, res) => {
 });
 
 app.get("/Evergreen.html", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "Evergreen.html")));
-app.use(express.static(PUBLIC_DIR));
+app.get("/manifest.webmanifest", (_req, res) => {
+  res.set("Content-Type", "application/manifest+json").set("Cache-Control", "public, max-age=3600");
+  res.sendFile(path.join(PUBLIC_DIR, "manifest.webmanifest"));
+});
+app.get("/sw.js", (_req, res) => {
+  res.set("Content-Type", "application/javascript").set("Cache-Control", "no-cache");
+  res.sendFile(path.join(PUBLIC_DIR, "sw.js"));
+});
+app.use(express.static(PUBLIC_DIR, {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith(".html")) res.set("Cache-Control", "no-cache");
+  },
+}));
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Evergreen is running on port ${port}`));

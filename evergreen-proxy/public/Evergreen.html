@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evergreen</title>
 <meta name="claude:search" content="Evergreen is a Christmas-themed web hub with a home screen showing a big clock, Christmas countdown and a search bar that opens the built-in proxy. Tabs: Home, Games, Proxy, Music, Movies and Settings. It has Snake, 2048, Sleigh Hop, embedded browser games and a local music player. Looks like bold pine green with cranberry plaid, gold accents, falling snow and string lights; similar to an unblocked games portal.">
+<meta name="theme-color" content="#12301f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/evergreen-tree.png">
+<link rel="apple-touch-icon" href="/evergreen-tree.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#e9f2f7;--surface:#fff;--ink:#12301f;--text:#10281d;--muted:#4b6a5a;--accent:#c1272d;--on-accent:#fff;--gold:#f2b81c;--on-gold:#1a1204;--snow:#9bb8c9;--tree:#1f7a4d;
@@ -90,6 +95,21 @@ canvas.g:fullscreen{width:100vw;height:100vh;max-width:none;object-fit:contain;b
 .ptabs>button{padding:7px 14px}
 .addressbar{display:flex;gap:8px;margin-bottom:12px}
 .addressbar input{flex:1}
+.proxy-actions{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.proxy-actions button{padding:7px 12px}
+.proxy-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 12px}
+.proxy-tools details{border:3px solid var(--ink);border-radius:12px;background:var(--surface);padding:10px 12px;box-shadow:3px 3px 0 var(--ink)}
+.proxy-tools summary{cursor:pointer;font-weight:800}
+.proxy-list{list-style:none;padding:8px 0 0;margin:0;display:grid;gap:6px}
+.proxy-list li{display:flex;gap:6px}
+.proxy-list button{width:100%;text-align:left;padding:7px 10px;border-width:2px;box-shadow:2px 2px 0 var(--ink);overflow-wrap:anywhere}
+.proxy-list .remove{width:auto;flex:none;padding:7px 10px}
+.proxy-list small{display:block;color:var(--muted)}
+.proxy-status{display:inline-flex;align-items:center;gap:7px}
+.proxy-status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.proxy-status.loading::before{background:var(--gold)}
+.proxy-status.ready::before{background:#2fbf71}
+.proxy-status.error::before{background:var(--accent)}
 .pf{width:100%;height:72vh;min-height:340px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:6px 6px 0 var(--ink)}
 .note{color:var(--muted);font-size:14px;font-weight:600}
 .list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
@@ -208,6 +228,16 @@ h1{font-size:32px}
 <p class="sub">Browse pages through Evergreen. Open more tabs with +.</p>
 <div class="ptabs" id="ptabs"></div>
 <form class="addressbar" id="addressForm"><input type="text" id="address" placeholder="Search or enter an address" aria-label="Search or enter an address"><button class="primary">Go</button></form>
+<div class="proxy-actions">
+<button type="button" id="proxyBack" aria-label="Back">Back</button>
+<button type="button" id="proxyReload" aria-label="Reload">Reload</button>
+<button type="button" id="proxyBookmark">Bookmark</button>
+<span class="proxy-status" id="proxyStatus">Ready</span>
+</div>
+<div class="proxy-tools">
+<details><summary>Bookmarks</summary><ul class="proxy-list" id="proxyBookmarks"></ul></details>
+<details><summary>History</summary><ul class="proxy-list" id="proxyHistory"></ul></details>
+</div>
 <p class="note" id="pMsg" role="status"></p>
 <div id="frames"></div>
 </section>
@@ -236,6 +266,7 @@ h1{font-size:32px}
 <button type="button" class="primary" id="accountLogin">Continue with Discord</button>
 <button type="button" id="accountLogout" hidden>Sign out</button>
 <button type="button" id="accountPerks" hidden>Join Discord &amp; claim Branches</button>
+<button type="button" id="installApp" hidden>Install Evergreen</button>
 </div>
 <p class="note account-status" id="accountStatus" role="status" aria-live="polite">Account features are optional. Your local game saves stay on this device unless you sign in.</p>
 <a class="account-invite" id="accountInvite" target="_blank" rel="noopener noreferrer" hidden>Open the Evergreen Discord invite</a>
@@ -302,30 +333,106 @@ setInterval(tick,1000);
 
 /* proxy: multiple tabs through Evergreen's built-in proxy */
 const tabs=[];let act=-1,count=0;
+let proxyHistory=store.get('evergreen-proxy-history',[]);
+let proxyBookmarks=store.get('evergreen-proxy-bookmarks',[]);
+if(!Array.isArray(proxyHistory))proxyHistory=[];
+if(!Array.isArray(proxyBookmarks))proxyBookmarks=[];
 function proxyTarget(q){q=q.trim();if(!q)return'';
 if(/^https?:\/\//i.test(q))return q;
 if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;
 return'https://duckduckgo.com/?q='+encodeURIComponent(q)}
 function loadTab(q){const url=proxyTarget(q);if(!url){$('#pMsg').textContent='Enter an address or search first.';return}
-tabs[act].url=q;tabs[act].frame.src='/service/?url='+encodeURIComponent(url);
-$('#pMsg').textContent='';renderProxy()}
+const tab=tabs[act];tab.url=q;tab.history.push(url);tab.history=tab.history.slice(-30);
+proxyHistory=proxyHistory.filter(v=>v.url!==url).slice(0,24);proxyHistory.unshift({url,title:q,at:Date.now()});
+store.set('evergreen-proxy-history',proxyHistory);
+setProxyStatus('Loading','loading');
+tab.frame.onload=()=>setProxyStatus('Loaded','ready');
+tab.frame.onerror=()=>setProxyStatus('Unavailable','error');
+tab.frame.src='/service/?url='+encodeURIComponent(url);
+renderProxyLists();saveProxyTabs();$('#pMsg').textContent='';renderProxy()}
 function mk(q=''){const frame=document.createElement('iframe');frame.className='pf';frame.title='Proxied web page';
-$('#frames').appendChild(frame);tabs.push({frame,title:'Tab '+(++count),url:''});act=tabs.length-1;renderProxy();if(q)loadTab(q)}
+$('#frames').appendChild(frame);tabs.push({frame,title:'Tab '+(++count),url:'',history:[]});act=tabs.length-1;renderProxy();if(q)loadTab(q)}
 function renderProxy(){const bar=$('#ptabs');bar.textContent='';
 tabs.forEach((t,i)=>{const w=document.createElement('div');w.className='ptab';w.setAttribute('aria-current',i===act);
-const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>{act=i;renderProxy()};
+const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>{act=i;renderProxy();saveProxyTabs()};
 const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Close tab');
-x.onclick=()=>{t.frame.remove();tabs.splice(i,1);if(!tabs.length)mk();else{act=Math.min(act,tabs.length-1);renderProxy()}};
+x.onclick=()=>{t.frame.remove();tabs.splice(i,1);if(!tabs.length)mk();else{act=Math.min(act,tabs.length-1);renderProxy()}saveProxyTabs()};
 w.append(b,x);bar.appendChild(w)});
 const n=document.createElement('button');n.textContent='+';n.setAttribute('aria-label','New tab');n.onclick=()=>mk();bar.appendChild(n);
 const address=$('#address');if(address){address.value=tabs[act]?.url||''}
 const old=$('#addressForm');if(old)old.onsubmit=e=>{e.preventDefault();loadTab($('#address').value)};
 tabs.forEach((t,i)=>t.frame.hidden=i!==act)}
+function setProxyStatus(text,kind=''){const el=$('#proxyStatus');if(!el)return;el.textContent=text;el.className='proxy-status'+(kind?' '+kind:'')}
+function saveProxyTabs(){sessionStorage.setItem('evergreen-proxy-tabs',JSON.stringify(tabs.map(t=>({title:t.title,url:t.url,history:t.history||[]}))))}
+function renderProxyLists(){
+const addItems=(el,items)=>{
+el.textContent='';
+items.forEach((item,index)=>{
+const li=document.createElement('li'),b=document.createElement('button');
+b.textContent=item.title||item.url;b.onclick=()=>loadTab(item.url);
+const s=document.createElement('small');s.textContent=item.url;b.appendChild(s);li.appendChild(b);el.appendChild(li)
+});
+if(!items.length){const li=document.createElement('li');li.className='note';li.textContent='None yet';el.appendChild(li)}
+};
+$('#proxyBookmarks').textContent='';
+if(proxyBookmarks.length){
+proxyBookmarks.forEach((item,index)=>{
+const li=document.createElement('li'),b=document.createElement('button'),remove=document.createElement('button');
+b.textContent=item.title||item.url;b.onclick=()=>loadTab(item.url);
+const s=document.createElement('small');s.textContent=item.url;b.appendChild(s);
+remove.type='button';remove.className='remove';remove.textContent='×';remove.setAttribute('aria-label','Remove bookmark');
+remove.onclick=()=>{proxyBookmarks=proxyBookmarks.filter((_,i)=>i!==index);store.set('evergreen-proxy-bookmarks',proxyBookmarks);renderProxyLists()};
+li.append(b,remove);$('#proxyBookmarks').appendChild(li)
+})
+}else{const li=document.createElement('li');li.className='note';li.textContent='None yet';$('#proxyBookmarks').appendChild(li)}
+addItems($('#proxyHistory'),proxyHistory)
+}
+$('#proxyBack').onclick=()=>{
+const tab=tabs[act];if(!tab||tab.history.length<2)return;
+tab.history.pop();const previous=tab.history.at(-1);tab.url=previous;
+setProxyStatus('Loading','loading');
+tab.frame.onload=()=>setProxyStatus('Loaded','ready');
+tab.frame.src='/service/?url='+encodeURIComponent(previous);
+saveProxyTabs();renderProxy()
+};
+$('#proxyReload').onclick=()=>{const tab=tabs[act];if(!tab?.url)return;
+setProxyStatus('Loading','loading');tab.frame.onload=()=>setProxyStatus('Loaded','ready');
+tab.frame.src='/service/?url='+encodeURIComponent(proxyTarget(tab.url))
+};
+$('#proxyBookmark').onclick=()=>{
+const tab=tabs[act];if(!tab?.url)return;
+const url=proxyTarget(tab.url);if(proxyBookmarks.some(v=>v.url===url)){$('#pMsg').textContent='Already bookmarked.';return}
+proxyBookmarks.unshift({title:tab.url,url});proxyBookmarks=proxyBookmarks.slice(0,100);
+store.set('evergreen-proxy-bookmarks',proxyBookmarks);renderProxyLists();$('#pMsg').textContent='Bookmark saved.'
+};
 let pendingQ='';
-function openProxy(){if(!tabs.length)mk(pendingQ);else if(pendingQ)mk(pendingQ);pendingQ=''}
+function openProxy(){
+if(!tabs.length){
+try{
+const saved=JSON.parse(sessionStorage.getItem('evergreen-proxy-tabs')||'[]');
+if(Array.isArray(saved)&&saved.length){
+saved.forEach(t=>{mk();const tab=tabs.at(-1);tab.title=t.title||tab.title;tab.url=t.url||'';tab.history=Array.isArray(t.history)?t.history:[];if(tab.url)tab.frame.src='/service/?url='+encodeURIComponent(proxyTarget(tab.url))})
+act=0
+}else mk(pendingQ)
+}catch{mk(pendingQ)}
+}else if(pendingQ)mk(pendingQ);pendingQ=''
+}
 $('#homeSearch').onsubmit=e=>{e.preventDefault();pendingQ=$('#hQ').value.trim();
 $('#hMsg').textContent='';$('#hQ').value='';
 if(location.hash==='#proxy')openProxy();else location.hash='#proxy'};
+renderProxyLists();
+
+/* PWA install and offline shell */
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+e.preventDefault();installPrompt=e;const button=$('#installApp');if(button)button.hidden=false
+});
+$('#installApp').onclick=async()=>{
+if(!installPrompt)return;
+installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installApp').hidden=true
+};
+window.addEventListener('appinstalled',()=>{$('#installApp').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 /* games: tabs and keys */
 let curGame='snake';const keys={};

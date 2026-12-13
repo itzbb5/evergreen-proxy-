@@ -1,0 +1,18 @@
+{
+  "name": "Evergreen",
+  "short_name": "Evergreen",
+  "description": "A holiday-themed web hub with games, music, and a built-in proxy.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c2f22",
+  "theme_color": "#12301f",
+  "icons": [
+    {
+      "src": "/evergreen-tree.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
