@@ -231,11 +231,11 @@ h1{font-size:32px}
 <p class="sub">Changes save automatically in this browser.</p>
 <div class="panel account-panel">
 <h2 style="margin-top:0">Optional account</h2>
-<p>Sign in with Discord to sync game progress across devices. When Discord perks are set up, you can also join the Evergreen server and claim the Big Branch role.</p>
+<p>Sign in with Discord to sync game progress across devices. When Discord perks are set up, you can also join the Evergreen server and claim the Branches role.</p>
 <div class="account-actions">
 <button type="button" class="primary" id="accountLogin">Continue with Discord</button>
 <button type="button" id="accountLogout" hidden>Sign out</button>
-<button type="button" id="accountPerks" hidden>Join Discord &amp; claim Big Branch</button>
+<button type="button" id="accountPerks" hidden>Join Discord &amp; claim Branches</button>
 </div>
 <p class="note account-status" id="accountStatus" role="status" aria-live="polite">Account features are optional. Your local game saves stay on this device unless you sign in.</p>
 <a class="account-invite" id="accountInvite" target="_blank" rel="noopener noreferrer" hidden>Open the Evergreen Discord invite</a>
@@ -646,7 +646,7 @@ body:JSON.stringify({providerToken:discordProviderToken})
 const result=await response.json();
 if(!response.ok)throw new Error(result.error||'Discord role claim failed.');
 if(result.inviteUrl){$('#accountInvite').href=result.inviteUrl;$('#accountInvite').hidden=false}
-accountStatus('You have the Big Branch role! Welcome to the Evergreen Discord.')
+accountStatus('You have the Branches role! Welcome to the Evergreen Discord.')
 }catch(error){accountStatus(error.message||'Could not connect to Discord. Try again later.')}
 finally{$('#accountPerks').disabled=false}
 };

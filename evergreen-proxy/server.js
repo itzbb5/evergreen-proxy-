@@ -11,8 +11,8 @@ const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/+$/, "");
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
-const DISCORD_BIG_BRANCH_ROLE_ID = process.env.DISCORD_BIG_BRANCH_ROLE_ID;
-const DISCORD_INVITE_URL = process.env.DISCORD_INVITE_URL;
+const DISCORD_BRANCHES_ROLE_ID = process.env.DISCORD_BRANCHES_ROLE_ID;
+const DISCORD_INVITE_URL = process.env.DISCORD_INVITE_URL || "https://discord.gg/CdK65rCQX";
 const discordClaimHits = new Map();
 const discordClaimCleanup = setInterval(() => {
   const cutoff = Date.now() - 60_000;
@@ -27,14 +27,14 @@ app.get("/api/config", (_req, res) => {
     supabaseUrl: SUPABASE_URL || null,
     supabaseAnonKey: SUPABASE_ANON_KEY || null,
     discordPerksEnabled: Boolean(
-      DISCORD_BOT_TOKEN && DISCORD_GUILD_ID && DISCORD_BIG_BRANCH_ROLE_ID && DISCORD_INVITE_URL
+      DISCORD_BOT_TOKEN && DISCORD_GUILD_ID && DISCORD_BRANCHES_ROLE_ID && DISCORD_INVITE_URL
     ),
     discordInviteUrl: DISCORD_INVITE_URL || null,
   });
 });
 
 app.post("/api/discord/claim", express.json({ limit: "10kb" }), async (req, res) => {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !DISCORD_BOT_TOKEN || !DISCORD_GUILD_ID || !DISCORD_BIG_BRANCH_ROLE_ID || !DISCORD_INVITE_URL) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !DISCORD_BOT_TOKEN || !DISCORD_GUILD_ID || !DISCORD_BRANCHES_ROLE_ID || !DISCORD_INVITE_URL) {
     return res.status(503).json({ error: "Discord perks haven't been set up yet." });
   }
 
@@ -82,7 +82,7 @@ app.post("/api/discord/claim", express.json({ limit: "10kb" }), async (req, res)
     }
 
     const roleResponse = await fetch(
-      `https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${discordUser.id}/roles/${DISCORD_BIG_BRANCH_ROLE_ID}`,
+      `https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${discordUser.id}/roles/${DISCORD_BRANCHES_ROLE_ID}`,
       { method: "PUT", headers: discordHeaders }
     );
     if (!roleResponse.ok && roleResponse.status !== 204) {
