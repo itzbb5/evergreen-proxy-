@@ -42,6 +42,7 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .row input[type=text],.row input[type=url]{flex:1 1 200px}
 .panel{background:var(--surface);border:3px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--ink)}
 .hero{text-align:center;width:100%;padding:0 0 10px}
+.home-title{font-size:clamp(34px,6vw,64px);line-height:1;margin:0 0 10px;color:var(--gold);text-shadow:3px 3px 0 var(--accent)}
 .greet{font-weight:800;font-size:20px;margin:0;color:var(--gold)}
 .clock{font:400 clamp(76px,15vw,160px)/1 "Bowlby One","Arial Black",Impact,sans-serif;letter-spacing:-.02em;text-shadow:6px 6px 0 var(--accent);margin:6px 0 0;font-variant-numeric:tabular-nums}
 .ampm{font-size:.28em;letter-spacing:.02em;margin-left:.15em;text-shadow:3px 3px 0 var(--accent)}
@@ -123,6 +124,7 @@ h1{font-size:32px}
 
 <section class="view" id="v-home" hidden>
 <div class="hero">
+<h1 class="home-title">Evergreen</h1>
 <p class="greet" id="greet">Hello</p>
 <div class="clock" aria-live="off"><span id="clock">--:--</span><span class="ampm" id="ampm"></span></div>
 <p class="date" id="date"></p>
