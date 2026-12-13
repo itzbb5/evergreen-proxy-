@@ -225,7 +225,7 @@ h1{font-size:32px}
 
 <section class="view" id="v-proxy" hidden>
 <h1>Proxy</h1>
-<p class="sub">Browse pages through Evergreen. Open more tabs with +.</p>
+<p class="sub">Browse pages through Evergreen. Text searches use Bing; open more tabs with +.</p>
 <p class="note">YouTube video links open in its privacy-enhanced player; the YouTube homepage and other complex sites may not support every feature.</p>
 <div class="ptabs" id="ptabs"></div>
 <form class="addressbar" id="addressForm"><input type="text" id="address" placeholder="Search or enter an address" aria-label="Search or enter an address"><button class="primary">Go</button></form>
@@ -341,7 +341,7 @@ if(!Array.isArray(proxyBookmarks))proxyBookmarks=[];
 function proxyTarget(q){q=q.trim();if(!q)return'';
 if(/^https?:\/\//i.test(q))return q;
 if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;
-return'https://duckduckgo.com/?q='+encodeURIComponent(q)}
+return'https://www.bing.com/search?q='+encodeURIComponent(q)}
 function youtubeVideoId(value){
 try{
 const url=new URL(/^https?:\/\//i.test(value)?value:`https://${value}`);
@@ -359,7 +359,21 @@ function displayProxyUrl(tab,url){
 const videoId=youtubeVideoId(url);
 setProxyStatus(videoId?'Loading YouTube player':'Loading','loading');
 tab.frame.title=videoId?'YouTube video player':'Proxied web page';
-tab.frame.onload=()=>setProxyStatus(videoId?'YouTube player loaded':'Loaded','ready');
+tab.frame.onload=()=>{
+if(videoId){setProxyStatus('YouTube player loaded','ready');return}
+let pageText='';
+try{pageText=tab.frame.contentDocument?.body?.innerText||''}
+catch(error){
+if(error instanceof DOMException&&error.name==='SecurityError'){setProxyStatus('Loaded','ready');return}
+throw error
+}
+if(/captcha|verify (that )?you(?:'|’)re human|select all squares|bots use|unusual traffic/i.test(pageText)){
+setProxyStatus('Verification needed','error');
+$('#pMsg').textContent='This site requires a human-verification challenge. Evergreen cannot complete it; try opening the site directly.'
+return
+}
+setProxyStatus('Loaded','ready')
+};
 tab.frame.onerror=()=>setProxyStatus(videoId?'YouTube player unavailable':'Unavailable','error');
 tab.frame.allow=videoId?'autoplay; encrypted-media; picture-in-picture; fullscreen':'';
 tab.frame.referrerPolicy=videoId?'strict-origin-when-cross-origin':'no-referrer';
