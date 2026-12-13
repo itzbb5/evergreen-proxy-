@@ -309,12 +309,14 @@ const popularGames=[
   {name:'Drive Mad',url:'https://drivemad.net/',category:'Driving'},
   {name:'Drift Boss',url:'https://driftboss.io/',category:'Driving'},
   {name:'Run 3',url:'https://run3.io/',category:'Platformer'},
-  {name:'Slope',url:'https://slopegame.io/',category:'Arcade'},
+  {name:'Slope',url:'https://playslope.pages.dev/',category:'Arcade'},
   {name:'Cookie Clicker',url:'https://cookieclicker.com/',category:'Idle'}
 ];
 let games=store.get('relay-games',store.get('evergreen-games',[]));
 if(!Array.isArray(games))games=[];
-games.forEach(g=>{if(g.name==='Retro Bowl'&&g.url==='https://www.retro-bowl.com/')g.url='https://retro-bowl-plus.vercel.app/'});
+games.forEach(g=>{
+if(g.name==='Retro Bowl'&&g.url==='https://www.retro-bowl.com/')g.url='https://retro-bowl-plus.vercel.app/';
+if(g.name==='Slope'&&g.url==='https://slopegame.io/')g.url='https://playslope.pages.dev/'});
 if(!store.get('relay-games-seeded',false)){
 const urls=new Set(games.map(g=>g.url));
 popularGames.forEach(g=>{if(!urls.has(g.url))games.push(g)});
