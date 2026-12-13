@@ -28,8 +28,8 @@ Set these on the Render web service and redeploy:
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase publishable/anon key |
 | `DISCORD_BOT_TOKEN` | Discord bot token (secret) |
-| `DISCORD_GUILD_ID` | Evergreen Discord server ID |
-| `DISCORD_BRANCHES_ROLE_ID` | Branches role ID |
+| `DISCORD_GUILD_ID` | Evergreen Discord server ID (defaults to the supplied server ID) |
+| `DISCORD_BRANCHES_ROLE_ID` | Branches role ID (defaults to the supplied role ID) |
 | `DISCORD_INVITE_URL` | Optional override for the default Evergreen invite |
 
 The browser only receives the Supabase URL and public anon key. The server keeps the Discord bot token private. Until all Discord variables are configured, users can sign in and sync saves, but the role-claim control remains hidden.

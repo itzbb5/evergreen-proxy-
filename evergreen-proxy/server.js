@@ -10,8 +10,8 @@ const PREFIX = "/service/?url=";
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/+$/, "");
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
-const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
-const DISCORD_BRANCHES_ROLE_ID = process.env.DISCORD_BRANCHES_ROLE_ID;
+const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || "1581654311031803915";
+const DISCORD_BRANCHES_ROLE_ID = process.env.DISCORD_BRANCHES_ROLE_ID || "1581656832663879750";
 const DISCORD_INVITE_URL = process.env.DISCORD_INVITE_URL || "https://discord.gg/CdK65rCQX";
 const discordClaimHits = new Map();
 const discordClaimCleanup = setInterval(() => {
