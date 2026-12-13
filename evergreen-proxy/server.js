@@ -7,6 +7,93 @@ import { fileURLToPath } from "node:url";
 const app = express();
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 const PREFIX = "/service/?url=";
+const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/+$/, "");
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
+const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
+const DISCORD_BIG_BRANCH_ROLE_ID = process.env.DISCORD_BIG_BRANCH_ROLE_ID;
+const DISCORD_INVITE_URL = process.env.DISCORD_INVITE_URL;
+const discordClaimHits = new Map();
+const discordClaimCleanup = setInterval(() => {
+  const cutoff = Date.now() - 60_000;
+  for (const [ip, hit] of discordClaimHits) {
+    if (hit.start < cutoff) discordClaimHits.delete(ip);
+  }
+}, 60_000);
+discordClaimCleanup.unref();
+
+app.get("/api/config", (_req, res) => {
+  res.json({
+    supabaseUrl: SUPABASE_URL || null,
+    supabaseAnonKey: SUPABASE_ANON_KEY || null,
+    discordPerksEnabled: Boolean(
+      DISCORD_BOT_TOKEN && DISCORD_GUILD_ID && DISCORD_BIG_BRANCH_ROLE_ID && DISCORD_INVITE_URL
+    ),
+    discordInviteUrl: DISCORD_INVITE_URL || null,
+  });
+});
+
+app.post("/api/discord/claim", express.json({ limit: "10kb" }), async (req, res) => {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !DISCORD_BOT_TOKEN || !DISCORD_GUILD_ID || !DISCORD_BIG_BRANCH_ROLE_ID || !DISCORD_INVITE_URL) {
+    return res.status(503).json({ error: "Discord perks haven't been set up yet." });
+  }
+
+  const authorization = req.get("authorization") || "";
+  const accessToken = authorization.match(/^Bearer (.+)$/i)?.[1];
+  const providerToken = req.body?.providerToken;
+  if (!accessToken || typeof providerToken !== "string" || providerToken.length > 4096) {
+    return res.status(401).json({ error: "Sign in with Discord again to claim the role." });
+  }
+
+  try {
+    const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${accessToken}` },
+    });
+    if (!userResponse.ok) return res.status(401).json({ error: "Your session expired. Sign in again." });
+    const user = await userResponse.json();
+    const identity = user.identities?.find((item) => item.provider === "discord");
+    const linkedDiscordId = identity?.identity_data?.sub || identity?.id;
+    if (!linkedDiscordId) return res.status(403).json({ error: "Connect a Discord account before claiming this role." });
+
+    const discordHeaders = { authorization: `Bot ${DISCORD_BOT_TOKEN}` };
+    const discordUserResponse = await fetch("https://discord.com/api/v10/users/@me", {
+      headers: { authorization: `Bearer ${providerToken}` },
+    });
+    if (!discordUserResponse.ok) return res.status(401).json({ error: "Reconnect Discord to claim the role." });
+    const discordUser = await discordUserResponse.json();
+    if (discordUser.id !== linkedDiscordId) {
+      return res.status(403).json({ error: "The connected Discord account doesn't match this login." });
+    }
+    const hit = discordClaimHits.get(discordUser.id);
+    if (hit && Date.now() - hit.start < 60_000 && hit.count >= 5) {
+      return res.status(429).json({ error: "Too many Discord requests. Try again in a minute." });
+    }
+    if (!hit || Date.now() - hit.start >= 60_000) discordClaimHits.set(discordUser.id, { start: Date.now(), count: 1 });
+    else hit.count++;
+
+    const memberUrl = `https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${discordUser.id}`;
+    const joinResponse = await fetch(memberUrl, {
+      method: "PUT",
+      headers: { ...discordHeaders, "content-type": "application/json" },
+      body: JSON.stringify({ access_token: providerToken }),
+    });
+    if (!joinResponse.ok && joinResponse.status !== 204) {
+      return res.status(502).json({ error: "Couldn't add you to the Discord server. Try again later." });
+    }
+
+    const roleResponse = await fetch(
+      `https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${discordUser.id}/roles/${DISCORD_BIG_BRANCH_ROLE_ID}`,
+      { method: "PUT", headers: discordHeaders }
+    );
+    if (!roleResponse.ok && roleResponse.status !== 204) {
+      return res.status(502).json({ error: "You joined, but the role couldn't be assigned. Ask a server admin for help." });
+    }
+
+    res.json({ success: true, inviteUrl: DISCORD_INVITE_URL || null });
+  } catch {
+    res.status(502).json({ error: "Discord is unavailable right now. Try again later." });
+  }
+});
 
 // --- safety: never let the proxy reach private networks ---
 function isPrivate(ip) {

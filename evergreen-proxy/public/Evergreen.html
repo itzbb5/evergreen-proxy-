@@ -102,6 +102,10 @@ audio{width:100%;margin-top:14px}
 .field{display:grid;gap:6px;margin-bottom:20px;max-width:360px}
 .field label,.field .lab{font-weight:800}
 .empty{text-align:center;padding:48px 18px;color:var(--muted);font-weight:600}
+.account-panel{margin-bottom:24px}
+.account-actions{display:flex;gap:10px;flex-wrap:wrap}
+.account-status{min-height:1.5em;margin:12px 0 0}
+.account-invite{display:inline-block;margin-top:12px;font-weight:800}
 @media (max-width:720px){
 body{display:block;padding-bottom:78px}
 .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));border-right:0;border-top:4px solid var(--ink);gap:4px}
@@ -155,7 +159,7 @@ h1{font-size:32px}
 <button data-g="snake" aria-pressed="true">Snake</button><button data-g="2048" aria-pressed="false">2048</button><button data-g="hop" aria-pressed="false">Sleigh Hop</button><button data-g="duck" aria-pressed="false">Duck Clicker</button>
 </div>
 <div class="panel gpanel" id="gp-snake">
-<div class="row"><strong>Snake</strong><span class="note">Score: <span id="score">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="snake">Fullscreen</button></div>
+<div class="row"><strong>Snake</strong><span class="note">Score: <span id="score">0</span> · Best: <span id="snakeBest">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="snake">Fullscreen</button></div>
 <canvas class="g" id="snake" width="320" height="320" aria-label="Snake game board"></canvas>
 <div class="row"><button class="primary" id="snakeBtn">Start</button><span class="note">Use the arrow keys or the buttons.</span></div>
 <div class="pad" aria-label="Snake controls"><button class="u" data-k="ArrowUp" aria-label="Up">↑</button><button class="l" data-k="ArrowLeft" aria-label="Left">←</button><button class="d" data-k="ArrowDown" aria-label="Down">↓</button><button class="r" data-k="ArrowRight" aria-label="Right">→</button></div>
@@ -166,7 +170,7 @@ h1{font-size:32px}
 <div class="row"><button class="primary" id="n2048">New game</button><span class="note">Arrow keys or swipe. Join matching tiles.</span></div>
 </div>
 <div class="panel gpanel" id="gp-hop" hidden>
-<div class="row"><strong>Sleigh Hop</strong><span class="note">Score: <span id="sHop">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="hop">Fullscreen</button></div>
+<div class="row"><strong>Sleigh Hop</strong><span class="note">Score: <span id="sHop">0</span> · Best: <span id="hopBest">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="hop">Fullscreen</button></div>
 <canvas class="g" id="hop" width="320" height="420" aria-label="Sleigh Hop game board"></canvas>
 <div class="row"><button class="primary" id="hopBtn">Start</button><span class="note">Tap the board, click, or press Space to fly.</span></div>
 </div>
@@ -225,6 +229,17 @@ h1{font-size:32px}
 <section class="view" id="v-prefs" hidden>
 <h1>Settings</h1>
 <p class="sub">Changes save automatically in this browser.</p>
+<div class="panel account-panel">
+<h2 style="margin-top:0">Optional account</h2>
+<p>Sign in with Discord to sync game progress across devices. When Discord perks are set up, you can also join the Evergreen server and claim the Big Branch role.</p>
+<div class="account-actions">
+<button type="button" class="primary" id="accountLogin">Continue with Discord</button>
+<button type="button" id="accountLogout" hidden>Sign out</button>
+<button type="button" id="accountPerks" hidden>Join Discord &amp; claim Big Branch</button>
+</div>
+<p class="note account-status" id="accountStatus" role="status" aria-live="polite">Account features are optional. Your local game saves stay on this device unless you sign in.</p>
+<a class="account-invite" id="accountInvite" target="_blank" rel="noopener noreferrer" hidden>Open the Evergreen Discord invite</a>
+</div>
 <div class="field"><label for="sName">Your name</label><input type="text" id="sName" placeholder="Shown on the home screen" autocomplete="off"></div>
 <div class="field"><label for="sTheme">Theme</label>
 <select id="sTheme"><option value="dark">Pine (dark)</option><option value="light">Snow (light)</option><option value="auto">Match my device</option></select></div>
@@ -245,7 +260,8 @@ h1{font-size:32px}
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let queueCloudSave=()=>{};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}queueCloudSave(k)}};
 const views=['home','games','proxy','music','movies','prefs'];
 const cur=()=>{const h=location.hash.slice(1);return views.includes(h)?h:'home'};
 function show(){const h=cur();
@@ -410,7 +426,9 @@ if(duckState.feathers<cost)return;
 duckState.feathers-=cost;duckState.ponds++;saveDuckGame();renderDuckGame()
 };
 collectDuckFeathers();renderDuckGame();saveDuckGame();
-setInterval(()=>{collectDuckFeathers();saveDuckGame();renderDuckGame()},1000);
+setInterval(()=>{collectDuckFeathers();renderDuckGame()},1000);
+addEventListener('pagehide',()=>{saveDuckGame();persistCloudSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveDuckGame();persistCloudSave()}});
 
 /* fullscreen controls for local and embedded games */
 $$('[data-fullscreen]').forEach(button=>button.onclick=async()=>{
@@ -423,30 +441,35 @@ $$('[data-fullscreen]').forEach(button=>button.textContent=document.fullscreenEl
 });
 
 /* snake */
-(function(){const c=$('#snake'),x=c.getContext('2d'),N=16,S=c.width/N;let s,d,nd,f,t,run=false,score=0;
+let restoreSavedMiniGames=()=>{};
+(function(){const c=$('#snake'),x=c.getContext('2d'),N=16,S=c.width/N;let s,d,nd,f,t,run=false,score=0,best=Number.isSafeInteger(store.get('evergreen-snake-best',0))?store.get('evergreen-snake-best',0):0;
 function food(){let p;do{p={x:Math.random()*N|0,y:Math.random()*N|0}}while(s.some(q=>q.x===p.x&&q.y===p.y));return p}
-function reset(){s=[{x:8,y:8},{x:7,y:8}];d=nd={x:1,y:0};f=food();score=0;$('#score').textContent=0}
+function reset(){s=[{x:8,y:8},{x:7,y:8}];d=nd={x:1,y:0};f=food();score=0;$('#score').textContent=0;$('#snakeBest').textContent=best}
 function draw(){x.fillStyle=css('--bg');x.fillRect(0,0,c.width,c.height);
 x.fillStyle=css('--accent');x.beginPath();x.arc(f.x*S+S/2,f.y*S+S/2,S/2-3,0,7);x.fill();
 s.forEach((q,i)=>{x.fillStyle=i?css('--text'):css('--gold');x.fillRect(q.x*S+1,q.y*S+1,S-2,S-2)})}
 function stop(){if(!run)return;run=false;clearInterval(t);$('#snakeBtn').textContent='Play again'}
 function step(){d=nd;const h={x:(s[0].x+d.x+N)%N,y:(s[0].y+d.y+N)%N};
 if(s.some(q=>q.x===h.x&&q.y===h.y)){stop();return}
-s.unshift(h);if(h.x===f.x&&h.y===f.y){score++;$('#score').textContent=score;f=food()}else s.pop();draw()}
+s.unshift(h);if(h.x===f.x&&h.y===f.y){score++;$('#score').textContent=score;if(score>best){best=score;$('#snakeBest').textContent=best;store.set('evergreen-snake-best',best)}f=food()}else s.pop();draw()}
 function start(){reset();run=true;clearInterval(t);t=setInterval(step,110);$('#snakeBtn').textContent='Restart';draw()}
 const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function turn(k){const v=dirs[k];if(v&&(v[0]!==-d.x||v[1]!==-d.y))nd={x:v[0],y:v[1]}}
 $('#snakeBtn').onclick=start;
 $$('.pad button').forEach(b=>b.onclick=()=>turn(b.dataset.k));
 keys.snake=e=>{if(run&&dirs[e.key]){turn(e.key);return true}};
-addEventListener('gamestop',stop);reset();draw()})();
+addEventListener('gamestop',stop);reset();draw();
+restoreSavedMiniGames=()=>{best=Number.isSafeInteger(store.get('evergreen-snake-best',0))?store.get('evergreen-snake-best',0):0;$('#snakeBest').textContent=best};
+})();
 
 /* 2048 */
 (function(){const el=$('#g2048');let b,sc;
 function add(){const e=[];b.forEach((v,i)=>v||e.push(i));if(e.length)b[e[Math.random()*e.length|0]]=Math.random()<.9?2:4}
 function draw(){el.textContent='';b.forEach(v=>{const d=document.createElement('div');d.className='cell';d.textContent=v||'';
-const n=v?Math.min(Math.log2(v),11):0;d.style.setProperty('--n',n);if(n>=7)d.dataset.hi=1;el.appendChild(d)});$('#s2048').textContent=sc}
-function init(){b=Array(16).fill(0);sc=0;add();add();draw()}
+const n=v?Math.min(Math.log2(v),11):0;d.style.setProperty('--n',n);if(n>=7)d.dataset.hi=1;el.appendChild(d)});$('#s2048').textContent=sc;store.set('evergreen-2048',{board:b,score:sc})}
+function init(reset=false){const saved=reset?null:store.get('evergreen-2048',null);
+if(saved&&Array.isArray(saved.board)&&saved.board.length===16&&saved.board.every(v=>Number.isSafeInteger(v)&&v>=0&&(v===0||Number.isInteger(Math.log2(v))))&&Number.isSafeInteger(saved.score)&&saved.score>=0){b=saved.board;sc=saved.score}
+else{b=Array(16).fill(0);sc=0;add();add()}draw()}
 function slide(a){a=a.filter(Boolean);for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;sc+=a[i];a.splice(i+1,1)}while(a.length<4)a.push(0);return a}
 function move(m){const old=b.join();
 for(let i=0;i<4;i++){const idx=[0,1,2,3].map(j=>m<2?i*4+j:j*4+i);let l=idx.map(k=>b[k]);
@@ -456,11 +479,14 @@ keys['2048']=e=>{const m={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3}[e.key]
 let sx,sy;el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
 el.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
 move(Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3))});
-$('#n2048').onclick=init;init()})();
+$('#n2048').onclick=()=>init(true);init();
+const restoreSnakeBest=restoreSavedMiniGames;
+restoreSavedMiniGames=()=>{restoreSnakeBest();init()};
+})();
 
 /* sleigh hop */
-(function(){const c=$('#hop'),x=c.getContext('2d'),W=c.width,H=c.height;let y,v,pipes,f,score,run=false,raf;
-function reset(){y=H/2;v=0;pipes=[];f=0;score=0;$('#sHop').textContent=0}
+(function(){const c=$('#hop'),x=c.getContext('2d'),W=c.width,H=c.height;let y,v,pipes,f,score,run=false,raf,best=Number.isSafeInteger(store.get('evergreen-hop-best',0))?store.get('evergreen-hop-best',0):0;
+function reset(){y=H/2;v=0;pipes=[];f=0;score=0;$('#sHop').textContent=0;$('#hopBest').textContent=best}
 function bar(px,py,h){x.fillStyle=css('--accent');x.fillRect(px,py,40,h);x.fillStyle='#fff';
 for(let k=0;k<h;k+=18)x.fillRect(px,py+k+4,40,7)}
 function draw(){x.fillStyle=css('--bg');x.fillRect(0,0,W,H);
@@ -470,7 +496,7 @@ function stop(){if(!run)return;run=false;cancelAnimationFrame(raf);$('#hopBtn').
 function loop(){if(!run)return;f++;v+=.28;y+=v;
 if(f%90===0)pipes.push({x:W,g:60+Math.random()*(H-230)});
 pipes.forEach(p=>p.x-=2);if(pipes.length&&pipes[0].x<-50)pipes.shift();
-pipes.forEach(p=>{if(!p.s&&p.x+40<50){p.s=1;score++;$('#sHop').textContent=score}
+pipes.forEach(p=>{if(!p.s&&p.x+40<50){p.s=1;score++;$('#sHop').textContent=score;if(score>best){best=score;$('#hopBest').textContent=best;store.set('evergreen-hop-best',best)}}
 if(70>p.x&&50<p.x+40&&(y-10<p.g||y+10>p.g+110))run=false});
 if(y>H||y<0)run=false;draw();
 if(run)raf=requestAnimationFrame(loop);else $('#hopBtn').textContent='Play again'}
@@ -478,7 +504,10 @@ function start(){reset();run=true;$('#hopBtn').textContent='Restart';cancelAnima
 function flap(){if(!run){start();return}v=-5}
 c.onpointerdown=flap;$('#hopBtn').onclick=start;
 keys.hop=e=>{if(e.key===' '||e.key==='ArrowUp'){flap();return true}};
-addEventListener('gamestop',stop);reset();draw()})();
+addEventListener('gamestop',stop);reset();draw();
+const restorePrevious=restoreSavedMiniGames;
+restoreSavedMiniGames=()=>{restorePrevious();best=Number.isSafeInteger(store.get('evergreen-hop-best',0))?store.get('evergreen-hop-best',0):0;$('#hopBest').textContent=best};
+})();
 
 /* music */
 (function(){const p=$('#player'),ul=$('#tracks');let q=[],now=-1;
@@ -503,6 +532,149 @@ addEventListener('hashchange',sync);addEventListener('themechange',sync);documen
 addEventListener('resize',()=>{if(on)size()});window.syncSnow=sync})();
 
 apply();show();window.syncSnow&&window.syncSnow();
+
+/* optional Discord accounts and per-user cloud saves */
+const cloudSaveTable='evergreen_game_saves';
+const cloudMetaKey='evergreen-cloud-user-id';
+const syncableKey=key=>/^(evergreen-|relay-)/.test(key)&&key!==cloudMetaKey;
+let cloudClient=null,cloudSession=null,cloudUserId=null,cloudReady=false,cloudSaveTimer=null,discordProviderToken=null,accountConfig=null;
+function accountStatus(message){$('#accountStatus').textContent=message}
+function localSaveData(){
+const data={};
+for(let i=0;i<localStorage.length;i++){
+const key=localStorage.key(i);
+if(!syncableKey(key))continue;
+try{data[key]=JSON.parse(localStorage.getItem(key))}catch{}
+}
+return data
+}
+function applyGameSaveData(data){
+if(!data||typeof data!=='object'||Array.isArray(data))return;
+for(const [key,value] of Object.entries(data)){
+if(!syncableKey(key))continue;
+try{localStorage.setItem(key,JSON.stringify(value))}catch{}
+}
+Object.assign(cfg,def,store.get('relay-cfg',{}),store.get('evergreen-cfg',{}));
+if(cfg.theme==='christmas')cfg.theme='dark';
+apply();
+games=store.get('relay-games',store.get('evergreen-games',[]));
+if(!Array.isArray(games))games=[];
+renderGames();
+const savedDuckValue=store.get(duckSaveKey,{});
+const savedDuck=savedDuckValue&&typeof savedDuckValue==='object'?savedDuckValue:{};
+duckState.feathers=Number.isFinite(savedDuck.feathers)&&savedDuck.feathers>=0?savedDuck.feathers:0;
+duckState.clickLevel=Number.isSafeInteger(savedDuck.clickLevel)&&savedDuck.clickLevel>=0?savedDuck.clickLevel:0;
+duckState.ponds=Number.isSafeInteger(savedDuck.ponds)&&savedDuck.ponds>=0?savedDuck.ponds:0;
+duckState.lastUpdated=Number.isFinite(savedDuck.lastUpdated)&&savedDuck.lastUpdated<=Date.now()?savedDuck.lastUpdated:Date.now();
+collectDuckFeathers();saveDuckGame();renderDuckGame()
+restoreSavedMiniGames()
+}
+async function persistCloudSave(){
+if(!cloudClient||!cloudSession||!cloudReady)return;
+const saveData=localSaveData();
+if(JSON.stringify(saveData).length>250_000){accountStatus('Cloud save is too large. Your local progress is still saved on this device.');return}
+const {error}=await cloudClient.from(cloudSaveTable).upsert({
+user_id:cloudSession.user.id,save_data:saveData,updated_at:new Date().toISOString()
+},{onConflict:'user_id'});
+if(error){accountStatus('Cloud save failed. Your local progress is still saved on this device. Check the Supabase table setup.');return}
+accountStatus('Signed in. Game progress syncs to your account.')
+}
+queueCloudSave=key=>{
+if(!cloudReady||!syncableKey(key))return;
+clearTimeout(cloudSaveTimer);
+cloudSaveTimer=setTimeout(()=>persistCloudSave(),1000)
+};
+async function syncAccountSave(session){
+const {data,error}=await cloudClient.from(cloudSaveTable).select('save_data').eq('user_id',session.user.id).maybeSingle();
+if(error){cloudReady=false;accountStatus('Signed in, but cloud saves are not ready. Apply the Supabase schema in ACCOUNT_SETUP.md.');return}
+const previousUserId=localStorage.getItem(cloudMetaKey);
+if(previousUserId&&previousUserId!==session.user.id){
+for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(syncableKey(key))localStorage.removeItem(key)}
+}
+const localData=localSaveData();
+const remoteData=data?.save_data&&typeof data.save_data==='object'&&!Array.isArray(data.save_data)?data.save_data:{};
+const mergedData={...localData,...remoteData};
+applyGameSaveData(mergedData);
+localStorage.setItem(cloudMetaKey,session.user.id);
+cloudReady=true;
+if(Object.keys(mergedData).length)await persistCloudSave();
+else accountStatus('Signed in. Game progress will sync to your account.')
+}
+async function handleAccountSession(session){
+cloudSession=session;
+if(!session){
+cloudUserId=null;cloudReady=false;discordProviderToken=null;
+$('#accountLogin').hidden=false;$('#accountLogout').hidden=true;$('#accountPerks').hidden=true;$('#accountInvite').hidden=true;
+if(accountConfig&&!accountConfig.supabaseUrl)accountStatus('Account sign-in needs Supabase setup. Local game saves still work on this device.');
+else accountStatus('Account features are optional. Your local game saves stay on this device unless you sign in.');
+return
+}
+discordProviderToken=session.provider_token||discordProviderToken;
+const userId=session.user.id;
+$('#accountLogin').hidden=true;$('#accountLogout').hidden=false;
+$('#accountPerks').hidden=!accountConfig?.discordPerksEnabled;
+const name=session.user.user_metadata?.full_name||session.user.user_metadata?.name||session.user.email||'Discord account';
+accountStatus(`Signed in as ${name}. Loading your game saves…`);
+if(cloudUserId===userId&&cloudReady)return;
+cloudUserId=userId;
+cloudReady=false;
+await syncAccountSave(session)
+}
+async function signInWithDiscord(){
+if(!cloudClient){accountStatus('Account sign-in needs Supabase setup.');return}
+const {error}=await cloudClient.auth.signInWithOAuth({
+provider:'discord',
+options:{scopes:'identify email guilds.join',redirectTo:window.location.href}
+});
+if(error)accountStatus(`Discord sign-in failed: ${error.message}`)
+}
+$('#accountLogin').onclick=signInWithDiscord;
+$('#accountLogout').onclick=async()=>{
+await persistCloudSave();
+const {error}=await cloudClient.auth.signOut();
+if(error)accountStatus(`Sign out failed: ${error.message}`)
+};
+$('#accountPerks').onclick=async()=>{
+if(!cloudSession||!discordProviderToken){accountStatus('Reconnect with Discord to authorize server access, then try again.');await signInWithDiscord();return}
+$('#accountPerks').disabled=true;accountStatus('Joining the server and assigning your role…');
+try{
+const response=await fetch('/api/discord/claim',{
+method:'POST',
+headers:{'content-type':'application/json',authorization:`Bearer ${cloudSession.access_token}`},
+body:JSON.stringify({providerToken:discordProviderToken})
+});
+const result=await response.json();
+if(!response.ok)throw new Error(result.error||'Discord role claim failed.');
+if(result.inviteUrl){$('#accountInvite').href=result.inviteUrl;$('#accountInvite').hidden=false}
+accountStatus('You have the Big Branch role! Welcome to the Evergreen Discord.')
+}catch(error){accountStatus(error.message||'Could not connect to Discord. Try again later.')}
+finally{$('#accountPerks').disabled=false}
+};
+async function initAccounts(){
+try{
+const response=await fetch('/api/config');
+if(!response.ok)throw new Error('Account settings could not be loaded.');
+accountConfig=await response.json();
+if(!accountConfig.supabaseUrl||!accountConfig.supabaseAnonKey){$('#accountLogin').disabled=true;accountStatus('Account sign-in needs Supabase setup. Local game saves still work on this device.');return}
+if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{
+const script=document.createElement('script');
+script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+script.onload=resolve;script.onerror=()=>reject(new Error('The account service could not load. Check your connection and try again.'));
+document.head.appendChild(script)
+});
+if(!window.supabase?.createClient){$('#accountLogin').disabled=true;accountStatus('The account service could not load. Check your connection and try again.');return}
+cloudClient=window.supabase.createClient(accountConfig.supabaseUrl,accountConfig.supabaseAnonKey);
+if(!accountConfig.discordPerksEnabled)accountStatus('Sign in with Discord to sync game progress. Discord server perks will appear once the server and role are set up.');
+cloudClient.auth.onAuthStateChange((_event,session)=>{
+if(session?.provider_token)discordProviderToken=session.provider_token;
+setTimeout(()=>handleAccountSession(session),0)
+});
+const {data,error}=await cloudClient.auth.getSession();
+if(error)throw error;
+await handleAccountSession(data.session)
+}catch(error){$('#accountLogin').disabled=true;accountStatus(error.message||'Account service is unavailable. Local game saves still work.')}
+}
+initAccounts();
 </script>
 </body>
 </html>
