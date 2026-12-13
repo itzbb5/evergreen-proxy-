@@ -25,8 +25,8 @@ background:repeating-linear-gradient(0deg,rgba(0,0,0,.38) 0 14px,transparent 14p
 .rail a[aria-current="page"]{background:var(--gold);color:var(--on-gold)}
 .tree{margin:auto auto -6px;width:130px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-main{position:relative;z-index:1;padding:36px clamp(18px,4vw,48px) 48px;max-width:980px;width:100%}
-.lights{height:30px;margin:-36px calc(-1*clamp(18px,4vw,48px)) 26px;background:
+main{position:relative;z-index:1;padding:36px clamp(18px,4vw,48px) 48px;width:100%;max-width:none}
+.lights{height:30px;margin:-36px calc(-1*clamp(18px,4vw,48px)) 18px;background:
 radial-gradient(circle at 15px 16px,#e63946 0 6px,transparent 7px),radial-gradient(circle at 45px 16px,#ffd166 0 6px,transparent 7px),radial-gradient(circle at 75px 16px,#2fbf71 0 6px,transparent 7px),radial-gradient(circle at 105px 16px,#4cc9f0 0 6px,transparent 7px),
 linear-gradient(var(--ink),var(--ink));background-size:120px 30px,120px 30px,120px 30px,120px 30px,100% 3px;background-position:0 0,0 0,0 0,0 0,0 7px;background-repeat:repeat-x}
 h1,h2,.display{font-family:"Bowlby One","Arial Black",Impact,sans-serif;font-weight:400;letter-spacing:.01em}
@@ -41,7 +41,7 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row input[type=text],.row input[type=url]{flex:1 1 200px}
 .panel{background:var(--surface);border:3px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--ink)}
-.hero{text-align:center;padding:2vh 0 10px}
+.hero{text-align:center;width:100%;padding:0 0 10px}
 .greet{font-weight:800;font-size:20px;margin:0;color:var(--gold)}
 .clock{font:400 clamp(76px,15vw,160px)/1 "Bowlby One","Arial Black",Impact,sans-serif;letter-spacing:-.02em;text-shadow:6px 6px 0 var(--accent);margin:6px 0 0;font-variant-numeric:tabular-nums}
 .ampm{font-size:.28em;letter-spacing:.02em;margin-left:.15em;text-shadow:3px 3px 0 var(--accent)}
