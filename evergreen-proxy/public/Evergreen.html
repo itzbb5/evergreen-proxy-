@@ -358,19 +358,12 @@ games.forEach(g=>{
 if(g.name==='Retro Bowl'&&g.url==='https://www.retro-bowl.com/')g.url='https://retro-bowl-plus.vercel.app/';
 if(g.name==='Retro Bowl College'&&(g.url==='https://retrobowlcollegeunblocked.github.io/'||g.url==='https://dagamerzone.github.io/RetroBowlCollege/'))g.url='/retrobowlcollege/';
 if(g.name==='Slope'&&g.url==='https://slopegame.io/')g.url='https://playslope.pages.dev/'});
-if(!store.get('relay-games-seeded',false)){
+function restoreBuiltInGames(){
 const urls=new Set(games.map(g=>g.url));
-popularGames.forEach(g=>{if(!urls.has(g.url))games.push(g)});
-store.set('relay-games-seeded',true)}
-if(!store.get('relay-basketbros-added',false)){
-if(!games.some(g=>g.name==='Basket Bros'||g.url==='https://7010972-alt.github.io/Basket/')){
-games.push({name:'Basket Bros',url:'https://7010972-alt.github.io/Basket/',category:'Sports'})}
-store.set('relay-basketbros-added',true)}
-if(!store.get('relay-retro-bowl-college-added',false)){
-if(!games.some(g=>g.name==='Retro Bowl College'||g.url=== '/retrobowlcollege/')){
-games.push({name:'Retro Bowl College',url:'/retrobowlcollege/',category:'Sports'})}
-store.set('relay-retro-bowl-college-added',true)}
-store.set('relay-games',games);
+popularGames.forEach(g=>{if(!urls.has(g.url)){games.push(g);urls.add(g.url)}});
+store.set('relay-games',games)
+}
+restoreBuiltInGames();
 function playGame(game){if(!/^https:\/\//i.test(game.url)&&!game.url.startsWith('/')){ $('#gameMsg').textContent='Embedded games need an HTTPS address.';$('#gameMsg').hidden=false;return}
 const gameUrl=game.url.startsWith('/')?new URL(game.url,location.origin).href:game.url;
 $('#gameMsg').hidden=true;$('#playingName').textContent=game.name;$('#openGame').href=gameUrl;
@@ -378,11 +371,10 @@ $('#gameFrame').src=gameUrl;$('#gamePlayer').hidden=false;$('#gamePlayer').scrol
 function closeGame(){$('#gameFrame').src='about:blank';$('#gamePlayer').hidden=true}
 $('#closeGame').onclick=closeGame;
 function renderGames(){const l=$('#gameList');l.textContent='';
-games.forEach((g,i)=>{const w=document.createElement('div');
+games.forEach(g=>{const w=document.createElement('div');
 const a=document.createElement('button');a.type='button';a.className='tile';a.textContent=g.name;a.onclick=()=>playGame(g);
 const s=document.createElement('small');s.textContent=(g.category||'Game')+' · Play here';a.appendChild(s);
-const x=document.createElement('button');x.textContent='Remove';x.style.marginTop='8px';x.onclick=()=>{if($('#openGame').href===g.url)closeGame();games.splice(i,1);store.set('relay-games',games);renderGames()};
-w.append(a,x);l.appendChild(w)});
+w.append(a);l.appendChild(w)});
 $('#gameEmpty').hidden=games.length>0}
 $('#gameForm').onsubmit=e=>{e.preventDefault();const url=$('#gUrl').value.trim();
 if(!/^https:\/\//i.test(url))return;
@@ -566,6 +558,7 @@ if(cfg.theme==='christmas')cfg.theme='dark';
 apply();
 games=store.get('relay-games',store.get('evergreen-games',[]));
 if(!Array.isArray(games))games=[];
+restoreBuiltInGames();
 renderGames();
 const savedDuckValue=store.get(duckSaveKey,{});
 const savedDuck=savedDuckValue&&typeof savedDuckValue==='object'?savedDuckValue:{};
