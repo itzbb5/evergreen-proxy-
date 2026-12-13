@@ -68,6 +68,16 @@ canvas.g{width:100%;max-width:320px;border:3px solid var(--ink);border-radius:14
 canvas.g:fullscreen{width:100vw;height:100vh;max-width:none;object-fit:contain;border:0;border-radius:0;margin:0}
 .pad{display:grid;grid-template-columns:repeat(3,54px);gap:8px;margin-top:10px}
 .pad button{padding:10px 0}.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.duck-game{text-align:center;padding:10px 0}
+.duck-balance{font:400 clamp(32px,6vw,52px)/1.1 "Bowlby One","Arial Black",Impact,sans-serif;margin:10px 0;color:var(--gold);text-shadow:2px 2px 0 var(--accent)}
+.duck-click{display:grid;place-items:center;width:clamp(120px,24vw,180px);aspect-ratio:1;margin:18px auto;border-radius:50%;background:var(--gold);font-size:clamp(64px,12vw,100px);box-shadow:6px 6px 0 var(--ink);touch-action:manipulation}
+.duck-click:active{transform:translate(2px,2px) scale(.97)}
+.duck-stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.duck-stats>span{padding:8px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--surface);font-weight:800}
+.duck-shop{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.duck-upgrade{flex:1 1 220px;max-width:320px;text-align:left}
+.duck-upgrade small{display:block;color:var(--muted);font-weight:600}
+.duck-upgrade:disabled{opacity:.55;cursor:not-allowed}
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:320px;aspect-ratio:1;margin:14px 0;touch-action:none}
 .board:fullscreen{width:min(88vmin,720px);height:min(88vmin,720px);max-width:none;margin:6vmin auto}
 .board:fullscreen .cell{font-size:clamp(22px,6vmin,56px);border-width:5px;border-radius:18px}
@@ -142,7 +152,7 @@ h1{font-size:32px}
 <h1>Games</h1>
 <p class="sub">Pick a game and play right here. You can also save links to other games.</p>
 <div class="gtabs" id="gtabs">
-<button data-g="snake" aria-pressed="true">Snake</button><button data-g="2048" aria-pressed="false">2048</button><button data-g="hop" aria-pressed="false">Sleigh Hop</button>
+<button data-g="snake" aria-pressed="true">Snake</button><button data-g="2048" aria-pressed="false">2048</button><button data-g="hop" aria-pressed="false">Sleigh Hop</button><button data-g="duck" aria-pressed="false">Duck Clicker</button>
 </div>
 <div class="panel gpanel" id="gp-snake">
 <div class="row"><strong>Snake</strong><span class="note">Score: <span id="score">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="snake">Fullscreen</button></div>
@@ -159,6 +169,19 @@ h1{font-size:32px}
 <div class="row"><strong>Sleigh Hop</strong><span class="note">Score: <span id="sHop">0</span></span><span style="flex:1"></span><button type="button" data-fullscreen="hop">Fullscreen</button></div>
 <canvas class="g" id="hop" width="320" height="420" aria-label="Sleigh Hop game board"></canvas>
 <div class="row"><button class="primary" id="hopBtn">Start</button><span class="note">Tap the board, click, or press Space to fly.</span></div>
+</div>
+<div class="panel gpanel" id="gp-duck" hidden>
+<div class="row"><strong>Duck Clicker</strong><span style="flex:1"></span><button type="button" data-fullscreen="duckGame">Fullscreen</button></div>
+<div class="duck-game" id="duckGame">
+<p class="duck-balance"><span id="duckFeathers" aria-live="polite">0</span> feathers</p>
+<button type="button" class="duck-click" id="duckClick" aria-label="Click the duck to earn feathers">🦆</button>
+<p class="note">Click the duck to collect feathers. Upgrade your quack or invite ducks to your pond.</p>
+<div class="duck-stats"><span>Per click: <span id="duckPower">1</span></span><span>Pond: <span id="duckRate">0</span> feathers/sec</span></div>
+<div class="duck-shop" aria-label="Duck upgrades">
+<button type="button" class="duck-upgrade" id="duckClickUpgrade"><strong>Quack training</strong><small>+1 feather per click · Cost <span id="duckClickCost">20</span></small></button>
+<button type="button" class="duck-upgrade" id="duckPondUpgrade"><strong>Invite a duck</strong><small>+1 feather per second · Cost <span id="duckPondCost">50</span></small></button>
+</div>
+</div>
 </div>
 <h2>Your game links</h2>
 <form class="row" id="gameForm">
@@ -342,6 +365,52 @@ $('#gameForm').onsubmit=e=>{e.preventDefault();const url=$('#gUrl').value.trim()
 if(!/^https:\/\//i.test(url))return;
 games.push({name:$('#gName').value.trim(),url});store.set('relay-games',games);e.target.reset();renderGames()};
 renderGames();
+
+/* duck clicker */
+const duckSaveKey='evergreen-duck-clicker-v1';
+const duckSavedValue=store.get(duckSaveKey,{});
+const duckSaved=duckSavedValue&&typeof duckSavedValue==='object'?duckSavedValue:{};
+const duckNow=Date.now();
+const duckState={
+feathers:Number.isFinite(duckSaved.feathers)&&duckSaved.feathers>=0?duckSaved.feathers:0,
+clickLevel:Number.isSafeInteger(duckSaved.clickLevel)&&duckSaved.clickLevel>=0?duckSaved.clickLevel:0,
+ponds:Number.isSafeInteger(duckSaved.ponds)&&duckSaved.ponds>=0?duckSaved.ponds:0,
+lastUpdated:Number.isFinite(duckSaved.lastUpdated)&&duckSaved.lastUpdated<=duckNow?duckSaved.lastUpdated:duckNow
+};
+const duckNumber=n=>Math.floor(n).toLocaleString();
+const duckCost=(base,level)=>Math.ceil(base*1.7**level);
+function collectDuckFeathers(now=Date.now()){
+const elapsed=Math.min(8*60*60,Math.max(0,(now-duckState.lastUpdated)/1000));
+duckState.feathers+=duckState.ponds*elapsed;
+duckState.lastUpdated=now
+}
+function saveDuckGame(){store.set(duckSaveKey,duckState)}
+function renderDuckGame(){
+const clickCost=duckCost(20,duckState.clickLevel),pondCost=duckCost(50,duckState.ponds);
+$('#duckFeathers').textContent=duckNumber(duckState.feathers);
+$('#duckPower').textContent=duckNumber(duckState.clickLevel+1);
+$('#duckRate').textContent=duckNumber(duckState.ponds);
+$('#duckClickCost').textContent=duckNumber(clickCost);
+$('#duckPondCost').textContent=duckNumber(pondCost);
+$('#duckClickUpgrade').disabled=duckState.feathers<clickCost;
+$('#duckPondUpgrade').disabled=duckState.feathers<pondCost
+}
+function earnDuckFeathers(amount){
+collectDuckFeathers();duckState.feathers+=amount;saveDuckGame();renderDuckGame()
+}
+$('#duckClick').onclick=()=>earnDuckFeathers(duckState.clickLevel+1);
+$('#duckClickUpgrade').onclick=()=>{
+collectDuckFeathers();const cost=duckCost(20,duckState.clickLevel);
+if(duckState.feathers<cost)return;
+duckState.feathers-=cost;duckState.clickLevel++;saveDuckGame();renderDuckGame()
+};
+$('#duckPondUpgrade').onclick=()=>{
+collectDuckFeathers();const cost=duckCost(50,duckState.ponds);
+if(duckState.feathers<cost)return;
+duckState.feathers-=cost;duckState.ponds++;saveDuckGame();renderDuckGame()
+};
+collectDuckFeathers();renderDuckGame();saveDuckGame();
+setInterval(()=>{collectDuckFeathers();saveDuckGame();renderDuckGame()},1000);
 
 /* fullscreen controls for local and embedded games */
 $$('[data-fullscreen]').forEach(button=>button.onclick=async()=>{
