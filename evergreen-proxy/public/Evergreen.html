@@ -81,6 +81,8 @@ canvas.g:fullscreen{width:100vw;height:100vh;max-width:none;object-fit:contain;b
 .addressbar{display:flex;gap:8px;margin-bottom:12px}
 .addressbar input{flex:1}
 .pf{width:100%;height:72vh;min-height:340px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:6px 6px 0 var(--ink)}
+.movie-frame{display:block;width:100%;height:78vh;min-height:480px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:6px 6px 0 var(--ink)}
+.movie-frame:fullscreen{width:100vw;height:100vh;min-height:0;border:0;border-radius:0}
 .note{color:var(--muted);font-size:14px;font-weight:600}
 .list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
 .list button{width:100%;text-align:left;font-weight:600}
@@ -196,7 +198,9 @@ h1{font-size:32px}
 
 <section class="view" id="v-movies" hidden>
 <h1>Movies</h1>
-<div class="panel empty"><strong>Movies are on the way.</strong><br>This tab is reserved for a movie library. Nothing to watch yet.</div>
+<div class="row"><a class="btn" href="https://cinewatch.top/" target="_blank" rel="noopener noreferrer">Open Cinewatch in a new tab</a><button type="button" data-fullscreen="movieFrame">Fullscreen</button></div>
+<p class="note">If the player doesn't load here, open Cinewatch in a new tab.</p>
+<iframe class="movie-frame" id="movieFrame" src="https://cinewatch.top/" title="Cinewatch movies" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" allowfullscreen loading="lazy"></iframe>
 </section>
 
 <section class="view" id="v-prefs" hidden>
