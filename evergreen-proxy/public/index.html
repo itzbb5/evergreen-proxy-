@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evergreen</title>
 <meta name="claude:search" content="Evergreen is a Christmas-themed web hub with a home screen showing a big clock, Christmas countdown and a search bar that opens the built-in proxy. Tabs: Home, Games, Proxy, Music, Movies and Settings. It has Snake, 2048, Sleigh Hop, embedded browser games and a local music player. Looks like bold pine green with cranberry plaid, gold accents, falling snow and string lights; similar to an unblocked games portal.">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/evergreen-tree.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#e9f2f7;--surface:#fff;--ink:#12301f;--text:#10281d;--muted:#4b6a5a;--accent:#c1272d;--on-accent:#fff;--gold:#f2b81c;--on-gold:#1a1204;--snow:#9bb8c9;--tree:#1f7a4d;
@@ -19,7 +19,7 @@ body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:400 16
 .rail{position:sticky;top:0;align-self:start;height:100vh;padding:22px 16px 0;border-right:4px solid var(--ink);display:flex;flex-direction:column;gap:10px;overflow:hidden;z-index:2;
 background:repeating-linear-gradient(0deg,rgba(0,0,0,.38) 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.38) 0 14px,transparent 14px 28px),#b3202c}
 .brand{margin:0 0 8px;padding:10px 8px;background:var(--surface);border:3px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);font:400 20px/1 "Bowlby One","Arial Black",Impact,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
-.brand svg{width:26px;height:26px;flex:none}
+.brand img{width:26px;height:26px;flex:none;image-rendering:pixelated;object-fit:contain}
 .rail a{display:block;padding:11px 14px;border-radius:12px;border:3px solid var(--ink);background:var(--surface);color:var(--text);text-decoration:none;font-weight:800;box-shadow:3px 3px 0 var(--ink)}
 .rail a:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .rail a[aria-current="page"]{background:var(--gold);color:var(--on-gold)}
@@ -105,7 +105,7 @@ h1{font-size:32px}
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <nav class="rail" aria-label="Main">
-<p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-3l5 8H4l5-8H6z" fill="#2fbf71" stroke="#04140c" stroke-width="1.6" stroke-linejoin="round"/></svg>Evergreen</p>
+<p class="brand"><img src="/evergreen-tree.png" alt="" aria-hidden="true">Evergreen</p>
 <a href="#home" data-v="home">Home</a>
 <a href="#games" data-v="games">Games</a>
 <a href="#proxy" data-v="proxy">Proxy</a>
