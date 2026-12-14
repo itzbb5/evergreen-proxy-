@@ -71,7 +71,12 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .gtabs button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold)}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
 .tile{display:block;padding:16px;border:3px solid var(--ink);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:800;overflow-wrap:anywhere;box-shadow:4px 4px 0 var(--ink)}
-.game-cover{display:grid;place-items:center;width:100%;aspect-ratio:1;margin-bottom:10px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--gold);font:400 44px/1 "Bowlby One","Arial Black",Impact,sans-serif;overflow:hidden}
+.game-cover{display:grid;place-items:center;width:100%;aspect-ratio:1;margin-bottom:10px;border:2px solid var(--ink);border-radius:10px;background:linear-gradient(145deg,var(--tree),var(--ink));color:var(--gold);font:400 58px/1 "Bowlby One","Arial Black",Impact,sans-serif;overflow:hidden;text-shadow:3px 3px 0 var(--ink)}
+.game-cover[data-category="sports"]{background:linear-gradient(145deg,#c1272d,#6d1825)}
+.game-cover[data-category="platformer"]{background:linear-gradient(145deg,#3b9cf0,#183f71)}
+.game-cover[data-category="driving"]{background:linear-gradient(145deg,#f0a23b,#6a3616)}
+.game-cover[data-category="arcade"]{background:linear-gradient(145deg,#8b5cf6,#351b67)}
+.game-cover[data-category="idle"]{background:linear-gradient(145deg,#2fbf71,#145438)}
 .game-cover img{width:100%;height:100%;object-fit:cover}
 .game-cover img[hidden]{display:none}
 .game-cover-edit{width:100%;padding:6px 10px;margin-top:8px;font-size:14px}
@@ -536,7 +541,10 @@ function renderGames(){const l=$('#gameList');l.textContent='';
 games.forEach(g=>{const w=document.createElement('div');
 const a=document.createElement('button');a.type='button';a.className='tile';a.onclick=()=>playGame(g);
 const cover=document.createElement('span');cover.className='game-cover';cover.setAttribute('aria-hidden','true');
-const fallback=document.createElement('span');fallback.textContent=(g.name||'?').trim().charAt(0).toUpperCase()||'?';
+const category=(g.category||'').toLowerCase();
+cover.dataset.category=category;
+const icons={sports:'🏈',platformer:'🎮',action:'⚡',driving:'🏎️',arcade:'🕹️',idle:'🍪'};
+const fallback=document.createElement('span');fallback.textContent=icons[category]||'🎮';
 cover.appendChild(fallback);
 if(typeof g.image==='string'&&/^https:\/\//i.test(g.image)){
 const image=document.createElement('img');image.src=g.image;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';
