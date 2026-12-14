@@ -1,5 +1,5 @@
-const CACHE = "evergreen-shell-v1";
-const SHELL = ["/", "/Evergreen.html", "/evergreen-tree.png"];
+const CACHE = "evergreen-shell-v2";
+const SHELL = ["/", "/Evergreen.html", "/manifest.webmanifest", "/evergreen-tree.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

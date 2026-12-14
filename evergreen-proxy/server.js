@@ -163,6 +163,9 @@ app.get("/service/", async (req, res) => {
   }
 });
 
+app.get("/", (_req, res) => {
+  res.set("Cache-Control", "no-cache").sendFile(path.join(PUBLIC_DIR, "Evergreen.html"));
+});
 app.get("/Evergreen.html", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "Evergreen.html")));
 app.get("/manifest.webmanifest", (_req, res) => {
   res.set("Content-Type", "application/manifest+json").set("Cache-Control", "public, max-age=3600");

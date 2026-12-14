@@ -357,6 +357,11 @@ export default {
     if (url.pathname === "/service/") {
       return handleProxy(request, url);
     }
+    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      const appUrl = new URL("/Evergreen.html", url);
+      appUrl.search = url.search;
+      return env.ASSETS.fetch(new Request(appUrl, request));
+    }
     return env.ASSETS.fetch(request);
   },
 };

@@ -2,6 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "./worker.js";
 
+test("serves the current app shell at the root URL", async () => {
+  let assetUrl;
+  const request = new Request("https://evergreen.example/?source=home");
+  const response = await worker.fetch(request, {
+    ASSETS: {
+      fetch: async (assetRequest) => {
+        assetUrl = new URL(assetRequest.url);
+        return new Response("current Evergreen app");
+      },
+    },
+  });
+  assert.equal(await response.text(), "current Evergreen app");
+  assert.equal(assetUrl.pathname, "/Evergreen.html");
+  assert.equal(assetUrl.search, "?source=home");
+});
+
 test("rewrites page assets and installs a bridge for dynamic requests", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(
