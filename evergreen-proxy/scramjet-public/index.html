@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12301f">
+  <title>Evergreen Scramjet</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/bootstrap-init.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Scramjet</h1>
+    <form id="addressForm">
+      <label class="sr-only" for="address">Search or enter an address</label>
+      <input id="address" type="text" placeholder="Search or enter an address" autocomplete="off">
+      <button type="submit">Go</button>
+    </form>
+    <p id="status" role="status">Ready</p>
+    <p id="error" role="alert" hidden></p>
+    <p id="currentUrl"></p>
+    <iframe id="browserFrame" title="Scramjet browser" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>
+    <footer>Powered by Scramjet and Wisp. <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener noreferrer">Source and license</a></footer>
+  </main>
+</body>
+</html>

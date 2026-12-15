@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "node evergreen-proxy/server.js",
+    "start:scramjet": "node evergreen-proxy/scramjet-server.js",
     "dev:cloudflare": "wrangler dev",
     "deploy:cloudflare": "wrangler deploy",
     "test:cloudflare": "node --test evergreen-proxy/worker.test.js"
   },
   "dependencies": {
+    "@mercuryworkshop/proxy-bootstrap": "0.0.5",
     "express": "^4.19.2"
   },
   "devDependencies": {

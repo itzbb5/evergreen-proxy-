@@ -309,6 +309,12 @@ h1{font-size:32px}
 <a class="account-invite" id="accountInvite" target="_blank" rel="noopener noreferrer" hidden>Open the Evergreen Discord invite</a>
 </div>
 <div class="field"><label for="sName">Your name</label><input type="text" id="sName" placeholder="Shown on the home screen" autocomplete="off"></div>
+<div class="field"><label for="sProxyEngine">Proxy engine</label>
+<select id="sProxyEngine"><option value="evergreen">Evergreen (built-in)</option><option value="scramjet">Scramjet (self-hosted)</option></select>
+<span class="note">Scramjet needs its separate Node service deployed. Set its service URL below to enable it.</span></div>
+<div class="field" id="scramjetUrlField" hidden><label for="sScramjetUrl">Scramjet service URL</label>
+<input type="url" id="sScramjetUrl" placeholder="https://your-scramjet-service.example.com" autocomplete="url">
+<span class="note">Use the HTTPS URL of your deployed Scramjet service.</span></div>
 <div class="field"><label for="sTheme">Theme</label>
 <select id="sTheme"><option value="dark">Pine (dark)</option><option value="light">Snow (light)</option><option value="auto">Match my device</option></select></div>
 <div class="field"><span class="lab">Accent color</span>
@@ -341,20 +347,37 @@ if(h==='proxy'||h==='home')openProxy()}
 addEventListener('hashchange',show);
 
 /* settings */
-const def={theme:'dark',accent:'',clock:'12',name:'',snow:true};
+const def={theme:'dark',accent:'',clock:'12',name:'',snow:true,proxyEngine:'evergreen',scramjetUrl:''};
 const cfg=Object.assign({},def,store.get('relay-cfg',{}),store.get('evergreen-cfg',{}));
 if(cfg.theme==='christmas')cfg.theme='dark';
+if(!['evergreen','scramjet'].includes(cfg.proxyEngine))cfg.proxyEngine='evergreen';
+if(typeof cfg.scramjetUrl!=='string')cfg.scramjetUrl='';
 function apply(){const r=document.documentElement;
 if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.theme);
 if(cfg.accent)r.style.setProperty('--accent',cfg.accent);else r.style.removeProperty('--accent');
 $$('#sAccent button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cfg.accent));
-$('#sTheme').value=cfg.theme;$('#sClock').value=cfg.clock;$('#sName').value=cfg.name;$('#sSnow').checked=cfg.snow;tick();dispatchEvent(new Event('themechange'))}
+$('#sTheme').value=cfg.theme;$('#sClock').value=cfg.clock;$('#sName').value=cfg.name;$('#sSnow').checked=cfg.snow;
+$('#sProxyEngine').value=cfg.proxyEngine;$('#sScramjetUrl').value=cfg.scramjetUrl;$('#scramjetUrlField').hidden=cfg.proxyEngine!=='scramjet';
+tick();dispatchEvent(new Event('themechange'))}
 function save(){store.set('evergreen-cfg',cfg);apply()}
 $('#sTheme').onchange=e=>{cfg.theme=e.target.value;save()};
 $('#sAccent').onclick=e=>{const b=e.target.closest('button');if(b){cfg.accent=b.dataset.c;save()}};
 $('#sClock').onchange=e=>{cfg.clock=e.target.value;save()};
 $('#sName').oninput=e=>{cfg.name=e.target.value.trim().slice(0,24);store.set('evergreen-cfg',cfg);tick()};
 $('#sSnow').onchange=e=>{cfg.snow=e.target.checked;save()};
+$('#sProxyEngine').onchange=e=>{
+cfg.proxyEngine=e.target.value;save();
+const tab=tabs[act];if(tab?.targetUrl)displayProxyUrl(tab,tab.targetUrl);
+};
+$('#sScramjetUrl').onchange=e=>{
+const value=e.target.value.trim().replace(/\/+$/,'');
+if(value){
+try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password)throw new Error('invalid')}
+catch{$('#pMsg').textContent='Enter a valid HTTPS URL for the Scramjet service.';e.target.value=cfg.scramjetUrl;return}
+}
+cfg.scramjetUrl=value;save();
+const tab=tabs[act];if(tab?.targetUrl&&cfg.proxyEngine==='scramjet')displayProxyUrl(tab,tab.targetUrl);
+};
 $('#sReset').onclick=()=>{Object.assign(cfg,def);save()};
 
 /* home: clock, countdown, search */
@@ -400,6 +423,26 @@ const id=match?.[1]||'';return/^[A-Za-z0-9_-]{11}$/.test(id)?id:''
 }
 function displayProxyUrl(tab,url){
 const videoId=youtubeVideoId(url);
+if(cfg.proxyEngine==='scramjet'){
+if(!cfg.scramjetUrl){
+tab.frame.src='about:blank';setProxyStatus('Scramjet needs setup','error');
+$('#pMsg').textContent='Deploy the Scramjet service and enter its HTTPS URL in Settings to use this engine.';
+return
+}
+try{
+const serviceUrl=new URL(cfg.scramjetUrl);
+if(serviceUrl.protocol!=='https:')throw new Error('invalid protocol');
+serviceUrl.searchParams.set('goto',url);
+tab.frame.title='Scramjet proxied web page';tab.frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write';tab.frame.referrerPolicy='strict-origin-when-cross-origin';
+tab.frame.onload=()=>setProxyStatus('Scramjet loaded','ready');
+tab.frame.onerror=()=>setProxyStatus('Scramjet unavailable','error');
+setProxyStatus('Loading with Scramjet','loading');tab.frame.src=serviceUrl.href;$('#pMsg').textContent='';
+return
+}catch(error){
+$('#pMsg').textContent='The Scramjet service URL is invalid. Check it in Settings.';
+setProxyStatus('Invalid Scramjet URL','error');return
+}
+}
 setProxyStatus(videoId?'Loading YouTube player':'Loading','loading');
 tab.frame.title=videoId?'YouTube video player':'Proxied web page';
 tab.frame.onload=()=>{
