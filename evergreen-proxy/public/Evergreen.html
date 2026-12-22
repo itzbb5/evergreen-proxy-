@@ -70,6 +70,9 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .home-recent-list{display:flex;gap:8px;flex-wrap:wrap}
 .home-recent-list button{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .proxy-home .home-recent{display:none}
+.scramjet-proxy #homeSearch,.scramjet-proxy .home-search-options,.scramjet-proxy .home-recent,
+.scramjet-proxy #ptabs,.scramjet-proxy #addressForm,.scramjet-proxy .proxy-actions button,
+.scramjet-proxy #proxyDirectLink,.scramjet-proxy .proxy-tools{display:none!important}
 .quick{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
 .quick a{padding:14px 24px;font-size:18px}
 .gtabs{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -118,7 +121,7 @@ canvas.g:fullscreen{width:100vw;height:100vh;max-width:none;object-fit:contain;b
 .addressbar input{flex:1}
 .proxy-actions{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .proxy-actions button{padding:7px 12px}
-#proxyDirectLink[hidden]{display:none}
+#proxyDirectLink[hidden],#scramjetDirectLink[hidden]{display:none}
 .proxy-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 12px}
 .proxy-tools details{border:3px solid var(--ink);border-radius:12px;background:var(--surface);padding:10px 12px;box-shadow:3px 3px 0 var(--ink)}
 .proxy-tools summary{cursor:pointer;font-weight:800}
@@ -208,6 +211,7 @@ h1{font-size:32px}
 <button type="button" id="proxyReload" aria-label="Reload">Reload</button>
 <button type="button" id="proxyBookmark">Bookmark</button>
 <a class="btn" id="proxyDirectLink" target="_blank" rel="noopener noreferrer" hidden>Open directly</a>
+<a class="btn" id="scramjetDirectLink" target="_blank" rel="noopener noreferrer" hidden>Open Scramjet directly</a>
 <span class="proxy-status" id="proxyStatus">Ready</span>
 </div>
 <div class="proxy-tools">
@@ -310,11 +314,8 @@ h1{font-size:32px}
 </div>
 <div class="field"><label for="sName">Your name</label><input type="text" id="sName" placeholder="Shown on the home screen" autocomplete="off"></div>
 <div class="field"><label for="sProxyEngine">Proxy engine</label>
-<select id="sProxyEngine"><option value="evergreen">Evergreen (built-in)</option><option value="scramjet">Scramjet (self-hosted)</option></select>
-<span class="note">Scramjet needs its separate Node service deployed. Set its service URL below to enable it.</span></div>
-<div class="field" id="scramjetUrlField" hidden><label for="sScramjetUrl">Scramjet service URL</label>
-<input type="url" id="sScramjetUrl" placeholder="https://your-scramjet-service.example.com" autocomplete="url">
-<span class="note">Use the HTTPS URL of your deployed Scramjet service.</span></div>
+<select id="sProxyEngine"><option value="evergreen">Evergreen (built-in)</option><option value="scramjet">Scramjet (public demo)</option></select>
+<span class="note">Scramjet opens its public demo inside Evergreen. Enter addresses in Scramjet's own search box; the demo does not accept links from Evergreen. It is operated by a third party, so avoid passwords or sensitive information.</span></div>
 <div class="field"><label for="sTheme">Theme</label>
 <select id="sTheme"><option value="dark">Pine (dark)</option><option value="light">Snow (light)</option><option value="auto">Match my device</option></select></div>
 <div class="field"><span class="lab">Accent color</span>
@@ -347,7 +348,7 @@ if(h==='proxy'||h==='home')openProxy()}
 addEventListener('hashchange',show);
 
 /* settings */
-const def={theme:'dark',accent:'',clock:'12',name:'',snow:true,proxyEngine:'evergreen',scramjetUrl:''};
+const def={theme:'dark',accent:'',clock:'12',name:'',snow:true,proxyEngine:'evergreen'};
 const cfg=Object.assign({},def,store.get('relay-cfg',{}),store.get('evergreen-cfg',{}));
 if(cfg.theme==='christmas')cfg.theme='dark';
 if(!['evergreen','scramjet'].includes(cfg.proxyEngine))cfg.proxyEngine='evergreen';
@@ -357,7 +358,7 @@ if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-
 if(cfg.accent)r.style.setProperty('--accent',cfg.accent);else r.style.removeProperty('--accent');
 $$('#sAccent button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cfg.accent));
 $('#sTheme').value=cfg.theme;$('#sClock').value=cfg.clock;$('#sName').value=cfg.name;$('#sSnow').checked=cfg.snow;
-$('#sProxyEngine').value=cfg.proxyEngine;$('#sScramjetUrl').value=cfg.scramjetUrl;$('#scramjetUrlField').hidden=cfg.proxyEngine!=='scramjet';
+$('#sProxyEngine').value=cfg.proxyEngine;
 tick();dispatchEvent(new Event('themechange'))}
 function save(){store.set('evergreen-cfg',cfg);apply()}
 $('#sTheme').onchange=e=>{cfg.theme=e.target.value;save()};
@@ -368,15 +369,7 @@ $('#sSnow').onchange=e=>{cfg.snow=e.target.checked;save()};
 $('#sProxyEngine').onchange=e=>{
 cfg.proxyEngine=e.target.value;save();
 const tab=tabs[act];if(tab?.targetUrl)displayProxyUrl(tab,tab.targetUrl);
-};
-$('#sScramjetUrl').onchange=e=>{
-const value=e.target.value.trim().replace(/\/+$/,'');
-if(value){
-try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password)throw new Error('invalid')}
-catch{$('#pMsg').textContent='Enter a valid HTTPS URL for the Scramjet service.';e.target.value=cfg.scramjetUrl;return}
-}
-cfg.scramjetUrl=value;save();
-const tab=tabs[act];if(tab?.targetUrl&&cfg.proxyEngine==='scramjet')displayProxyUrl(tab,tab.targetUrl);
+renderProxy()
 };
 $('#sReset').onclick=()=>{Object.assign(cfg,def);save()};
 
@@ -398,6 +391,7 @@ searchEngine.value=['bing','google','brave'].includes(savedSearchEngine)?savedSe
 searchEngine.onchange=()=>store.set('evergreen-search-engine',searchEngine.value);
 
 /* proxy: multiple tabs through Evergreen's built-in proxy */
+const SCRAMJET_DEMO_URL='https://scramjet.mercurywork.shop/';
 const tabs=[];let act=-1,count=0;
 let proxyHistory=store.get('evergreen-proxy-history',[]);
 let proxyBookmarks=store.get('evergreen-proxy-bookmarks',[]);
@@ -424,24 +418,12 @@ const id=match?.[1]||'';return/^[A-Za-z0-9_-]{11}$/.test(id)?id:''
 function displayProxyUrl(tab,url){
 const videoId=youtubeVideoId(url);
 if(cfg.proxyEngine==='scramjet'){
-if(!cfg.scramjetUrl){
-tab.frame.src='about:blank';setProxyStatus('Scramjet needs setup','error');
-$('#pMsg').textContent='Deploy the Scramjet service and enter its HTTPS URL in Settings to use this engine.';
+tab.frame.title='Scramjet public demo';tab.frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write';tab.frame.referrerPolicy='strict-origin-when-cross-origin';
+tab.frame.onload=()=>setProxyStatus('Scramjet ready — enter the address inside its page','ready');
+tab.frame.onerror=()=>setProxyStatus('Demo unavailable — open it directly','error');
+setProxyStatus('Loading Scramjet demo','loading');tab.frame.src=SCRAMJET_DEMO_URL;
+$('#pMsg').textContent='Enter the website in Scramjet’s search box inside the frame. If it is blank, use Open Scramjet directly.';
 return
-}
-try{
-const serviceUrl=new URL(cfg.scramjetUrl);
-if(serviceUrl.protocol!=='https:')throw new Error('invalid protocol');
-serviceUrl.searchParams.set('goto',url);
-tab.frame.title='Scramjet proxied web page';tab.frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write';tab.frame.referrerPolicy='strict-origin-when-cross-origin';
-tab.frame.onload=()=>setProxyStatus('Scramjet loaded','ready');
-tab.frame.onerror=()=>setProxyStatus('Scramjet unavailable','error');
-setProxyStatus('Loading with Scramjet','loading');tab.frame.src=serviceUrl.href;$('#pMsg').textContent='';
-return
-}catch(error){
-$('#pMsg').textContent='The Scramjet service URL is invalid. Check it in Settings.';
-setProxyStatus('Invalid Scramjet URL','error');return
-}
 }
 setProxyStatus(videoId?'Loading YouTube player':'Loading','loading');
 tab.frame.title=videoId?'YouTube video player':'Proxied web page';
@@ -474,7 +456,7 @@ proxyHistory=proxyHistory.filter(v=>v.url!==url).slice(0,24);proxyHistory.unshif
 store.set('evergreen-proxy-history',proxyHistory);displayProxyUrl(tab,url);
 renderProxyLists();renderHomeRecent();saveProxyTabs();renderProxy()}
 function mk(q=''){const frame=document.createElement('iframe');frame.className='pf';frame.title='Proxied web page';
-$('#frames').appendChild(frame);tabs.push({frame,title:'Tab '+(++count),url:'',targetUrl:'',history:[]});act=tabs.length-1;renderProxy();if(q)loadTab(q)}
+$('#frames').appendChild(frame);tabs.push({frame,title:'Tab '+(++count),url:'',targetUrl:'',history:[]});act=tabs.length-1;renderProxy();if(q)loadTab(q);else if(cfg.proxyEngine==='scramjet')displayProxyUrl(tabs[act],SCRAMJET_DEMO_URL)}
 function renderProxy(){const bar=$('#ptabs');bar.textContent='';
 tabs.forEach((t,i)=>{const w=document.createElement('div');w.className='ptab';w.setAttribute('aria-current',i===act);
 const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>{act=i;renderProxy();saveProxyTabs()};
@@ -485,7 +467,13 @@ const n=document.createElement('button');n.textContent='+';n.setAttribute('aria-
 const address=$('#address');if(address){address.value=tabs[act]?.url||''}
 const activeTab=tabs[act],activeUrl=activeTab?.url||'';
 const direct=$('#proxyDirectLink');
-if(activeUrl){direct.href=activeTab.targetUrl||proxyTarget(activeUrl);direct.hidden=false}else{direct.removeAttribute('href');direct.hidden=true}
+if(activeUrl&&cfg.proxyEngine!=='scramjet'){direct.href=activeTab.targetUrl||proxyTarget(activeUrl);direct.hidden=false}else{direct.removeAttribute('href');direct.hidden=true}
+const scramjetDirect=$('#scramjetDirectLink');
+scramjetDirect.hidden=cfg.proxyEngine!=='scramjet';
+if(cfg.proxyEngine==='scramjet')scramjetDirect.href=SCRAMJET_DEMO_URL;
+else scramjetDirect.removeAttribute('href');
+document.body.classList.toggle('scramjet-proxy',cfg.proxyEngine==='scramjet');
+$('#proxyWorkspace h2').textContent=cfg.proxyEngine==='scramjet'?'Scramjet browser':'Browse from Home';
 const old=$('#addressForm');if(old)old.onsubmit=e=>{e.preventDefault();loadTab($('#address').value)};
 tabs.forEach((t,i)=>t.frame.hidden=i!==act)}
 function setProxyStatus(text,kind=''){const el=$('#proxyStatus');if(!el)return;el.textContent=text;el.className='proxy-status'+(kind?' '+kind:'')}

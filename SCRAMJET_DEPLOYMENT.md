@@ -1,8 +1,10 @@
-# Optional Scramjet proxy
+# Scramjet proxy
 
-Evergreen's built-in proxy remains the default. Scramjet runs as a separate Node service because its Wisp transport requires WebSocket upgrade handling, which the current Cloudflare Worker does not provide.
+Evergreen's Settings can embed the public Scramjet demo at `https://scramjet.mercurywork.shop/`. Select **Scramjet (public demo)** under **Settings → Proxy engine**; no separate deployment or URL is needed. Enter sites in Scramjet's own search box inside the frame: the hosted demo does not support prefilled destination links from Evergreen. The proxy panel also provides **Open Scramjet directly** in case the demo disallows iframe embedding.
 
-## Deploy the Scramjet service
+The public demo is operated by a third party. Your browsing requests are handled by that service; avoid entering passwords or sensitive information. For self-hosting instead:
+
+## Optional self-hosted service
 
 Create a separate Node web service from this repository. On Render, choose **New → Blueprint** and select this repository; `render.yaml` defines an `evergreen-scramjet` web service:
 
@@ -11,7 +13,7 @@ Create a separate Node web service from this repository. On Render, choose **New
 - Start command: `npm run start:scramjet`
 - Health check: `/health`
 
-After it deploys, copy its HTTPS `onrender.com` URL. In the Evergreen site, open **Settings**, choose **Scramjet**, and paste that URL into **Scramjet service URL**. Keep the Cloudflare Worker as the main Evergreen service; this Render service only hosts Scramjet.
+This self-hosted service runs independently; the Evergreen selector currently embeds the public demo.
 
 The service downloads Scramjet's browser runtime packages during startup. Allow outbound HTTPS to the npm registry and jsDelivr. The host must support WebSocket upgrades and HTTPS.
 
