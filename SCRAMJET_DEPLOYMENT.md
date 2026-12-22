@@ -4,11 +4,14 @@ Evergreen's built-in proxy remains the default. Scramjet runs as a separate Node
 
 ## Deploy the Scramjet service
 
-Create a separate Node web service from this repository (for example, on Render):
+Create a separate Node web service from this repository. On Render, choose **New → Blueprint** and select this repository; `render.yaml` defines an `evergreen-scramjet` web service:
 
-- Build command: `npm install`
+- Plan: Free
+- Build command: `npm ci`
 - Start command: `npm run start:scramjet`
-- Health check path: `/health`
+- Health check: `/health`
+
+After it deploys, copy its HTTPS `onrender.com` URL. In the Evergreen site, open **Settings**, choose **Scramjet**, and paste that URL into **Scramjet service URL**. Keep the Cloudflare Worker as the main Evergreen service; this Render service only hosts Scramjet.
 
 The service downloads Scramjet's browser runtime packages during startup. Allow outbound HTTPS to the npm registry and jsDelivr. The host must support WebSocket upgrades and HTTPS.
 

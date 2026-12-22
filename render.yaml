@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: evergreen-scramjet
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm run start:scramjet
+    healthCheckPath: /health
+    autoDeploy: true
