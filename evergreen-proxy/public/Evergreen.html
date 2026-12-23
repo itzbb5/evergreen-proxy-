@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evergreen</title>
-<meta name="claude:search" content="Evergreen is a Christmas-themed web hub with a home screen showing a big clock, Christmas countdown and a search bar that opens the built-in proxy. Tabs: Home, Games, Proxy, Music, Movies and Settings. It has Snake, 2048, Sleigh Hop, embedded browser games and a local music player. Looks like bold pine green with cranberry plaid, gold accents, falling snow and string lights; similar to an unblocked games portal.">
+<meta name="claude:search" content="Evergreen is a web hub with seasonal Evergreen and neutral Oak interface styles. It includes a searchable arcade library with favorites and recent games, proxy browsing, Snake, 2048, Sleigh Hop, music, movies and settings.">
 <meta name="theme-color" content="#12301f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,6 +17,15 @@
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c2f22;--surface:#12402e;--ink:#04140c;--text:#fdf6e3;--muted:#b6d1c1;--accent:#e63946;--gold:#ffd166;--snow:#fff;--tree:#2fbf71;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0c2f22;--surface:#12402e;--ink:#04140c;--text:#fdf6e3;--muted:#b6d1c1;--accent:#e63946;--gold:#ffd166;--snow:#fff;--tree:#2fbf71;color-scheme:dark}
+:root[data-ui="oak"]{--bg:#edf1e8;--surface:#fffdf7;--ink:#26382d;--text:#1b2a20;--muted:#596b5f;--accent:#477456;--on-accent:#fff;--gold:#c7ad70;--on-gold:#201a0b;--snow:transparent;--tree:#4e7f5a;color-scheme:light}
+:root[data-ui="oak"][data-theme="dark"]{--bg:#18251d;--surface:#25352b;--ink:#0e1711;--text:#edf3ee;--muted:#b3c2b5;--accent:#79a585;--on-accent:#102016;--gold:#d8bf82;--on-gold:#201807;--snow:transparent;--tree:#5d956b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-ui="oak"]:not([data-theme="light"]){--bg:#18251d;--surface:#25352b;--ink:#0e1711;--text:#edf3ee;--muted:#b3c2b5;--accent:#79a585;--on-accent:#102016;--gold:#d8bf82;--on-gold:#201807;--snow:transparent;--tree:#5d956b;color-scheme:dark}}
+[data-ui="oak"] #snow,[data-ui="oak"] .lights,[data-ui="oak"] .tree,[data-ui="oak"] .brand img,[data-ui="oak"] .count{display:none}
+[data-ui="oak"] .rail{background:linear-gradient(180deg,#52765b,#395943)}
+[data-ui="oak"] .home-title,[data-ui="oak"] .greet{color:var(--text);text-shadow:none}
+[data-ui="oak"] .clock{ text-shadow:none}
+[data-ui="oak"] .search{box-shadow:5px 5px 0 var(--accent)}
+[data-ui="oak"] .game-cover[data-category="sports"]{background:linear-gradient(145deg,#567e92,#304b5a)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:220px 1fr}
@@ -78,6 +87,13 @@ input[type=text],input[type=url],select{font:inherit;font-weight:600;padding:11p
 .gtabs{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .gtabs button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold)}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.game-library-toolbar{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(150px,1fr));gap:10px;margin:16px 0}
+.game-library-toolbar input{font:inherit;font-weight:600;padding:11px 13px;border-radius:12px;border:3px solid var(--ink);background:var(--surface);color:var(--text);min-width:0}
+.game-card{min-width:0;display:flex;flex-direction:column;gap:8px}
+.game-card .tile{width:100%;height:100%}
+.game-favorite{width:100%;padding:7px 10px}
+.game-favorite[aria-pressed="true"]{background:var(--gold);color:var(--on-gold)}
+.game-library-empty{padding:18px;border:2px dashed var(--muted);border-radius:12px}
 .tile{display:block;padding:16px;border:3px solid var(--ink);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:800;overflow-wrap:anywhere;box-shadow:4px 4px 0 var(--ink)}
 .game-cover{display:grid;place-items:center;width:100%;aspect-ratio:1;margin-bottom:10px;border:2px solid var(--ink);border-radius:10px;background:linear-gradient(145deg,var(--tree),var(--ink));color:var(--gold);font:400 58px/1 "Bowlby One","Arial Black",Impact,sans-serif;overflow:hidden;text-shadow:3px 3px 0 var(--ink)}
 .game-cover[data-category="sports"]{background:linear-gradient(145deg,#c1272d,#6d1825)}
@@ -153,6 +169,8 @@ audio{width:100%;margin-top:14px}
 .account-invite{display:inline-block;margin-top:12px;font-weight:800}
 @media (max-width:720px){
 body{display:block;padding-bottom:78px}
+.game-library-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game-library-toolbar input{grid-column:1/-1}
 .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));border-right:0;border-top:4px solid var(--ink);gap:4px}
 .brand,.tree{display:none}
 .rail a{padding:8px 2px;font-size:12px;text-align:center;flex:1;box-shadow:2px 2px 0 var(--ink)}
@@ -225,7 +243,7 @@ h1{font-size:32px}
 
 <section class="view" id="v-games" hidden>
 <h1>Games</h1>
-<p class="sub">Pick a game and play right here. You can also save links to other games.</p>
+<p class="sub">Your arcade, all in one place. Search the library, browse by category, save favorites, and jump back into recent games.</p>
 <div class="panel">
 <h2 style="margin-top:0">Controller &amp; macro tools</h2>
 <p>InputConfig is a free, open-source macOS app for mapping controllers and other devices to keyboard, mouse, and macro actions. It runs separately from Evergreen and requires a Mac.</p>
@@ -266,16 +284,23 @@ h1{font-size:32px}
 </div>
 </div>
 </div>
-<h2>Your game links</h2>
+<h2>Arcade library</h2>
+<div class="game-library-toolbar">
+<input type="search" id="gameSearch" placeholder="Search games" aria-label="Search games">
+<select id="gameCategory" aria-label="Filter by category"><option value="">All categories</option></select>
+<select id="gameCollection" aria-label="Filter games"><option value="all">All games</option><option value="favorites">Favorites</option><option value="recent">Recently played</option></select>
+</div>
 <form class="row" id="gameForm">
 <input type="text" id="gName" placeholder="Game name" required aria-label="Game name">
 <input type="url" id="gUrl" placeholder="https://…" required aria-label="Game address">
+<select id="gCategory" aria-label="Game category"><option>Arcade</option><option>Action</option><option>Driving</option><option>Idle</option><option>Platformer</option><option>Sports</option><option>Other</option></select>
 <input type="url" id="gImage" placeholder="Cover image URL (optional)" aria-label="Cover image URL">
 <button class="primary">Add game</button>
 </form>
 <div class="games" id="gameList"></div>
+<p class="note game-library-empty" id="gameNoResults" hidden>No games match these filters. Try another search or category.</p>
 <p class="note" id="gameMsg" role="status" hidden></p>
-<p class="note" id="gameEmpty">No saved games yet. Add a name and address above.</p>
+<p class="note" id="gameEmpty">No games yet. Add a game link above to grow your library.</p>
 <div class="panel gpanel game-screen" id="gamePlayer" hidden>
 <div class="row"><strong id="playingName">Game</strong><span style="flex:1"></span><a id="openGame" class="btn" target="_blank" rel="noopener">Open in new tab</a><button type="button" data-fullscreen="gameFrame">Fullscreen</button><button type="button" id="closeGame">Close</button></div>
 <iframe id="gameFrame" title="Game player" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" allowfullscreen></iframe>
@@ -317,18 +342,21 @@ h1{font-size:32px}
 <select id="sProxyEngine"><option value="evergreen">Evergreen (built-in)</option><option value="scramjet">Scramjet (public demo)</option></select>
 <span class="note">Scramjet opens its public demo inside Evergreen. Enter addresses in Scramjet's own search box; the demo does not accept links from Evergreen. It is operated by a third party, so avoid passwords or sensitive information.</span></div>
 <div class="field"><label for="sTheme">Theme</label>
-<select id="sTheme"><option value="dark">Pine (dark)</option><option value="light">Snow (light)</option><option value="auto">Match my device</option></select></div>
+<select id="sTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Match my device</option></select></div>
+<div class="field"><label for="sUiStyle">Interface style</label>
+<select id="sUiStyle"><option value="seasonal">Evergreen (seasonal)</option><option value="oak">Oak (classic)</option></select>
+<span class="note">Oak keeps Evergreen's layout and tools with a calm green palette, without the Christmas decorations.</span></div>
 <div class="field"><span class="lab">Accent color</span>
 <div class="swatches" id="sAccent">
-<button data-c="" aria-label="Cranberry" style="background:var(--accent)"></button>
-<button data-c="#2fbf71" aria-label="Holly" style="background:#2fbf71"></button>
-<button data-c="#3b9cf0" aria-label="Ice" style="background:#3b9cf0"></button>
+<button data-c="" aria-label="Default" style="background:var(--accent)"></button>
+<button data-c="#2fbf71" aria-label="Green" style="background:#2fbf71"></button>
+<button data-c="#3b9cf0" aria-label="Blue" style="background:#3b9cf0"></button>
 <button data-c="#f0a23b" aria-label="Amber" style="background:#f0a23b"></button>
 </div></div>
 <div class="field"><label for="sClock">Clock</label>
 <select id="sClock"><option value="12">12-hour</option><option value="24">24-hour</option></select></div>
 <button id="sReset">Reset all settings</button>
-<div class="field"><label><input type="checkbox" id="sSnow" checked> Snowfall on home</label><span class="note">Toggle the original falling-snow effect.</span></div>
+<div class="field"><label><input type="checkbox" id="sSnow" checked> Snowfall on home</label><span class="note">Only applies to the seasonal interface style.</span></div>
 </section>
 
 </main>
@@ -348,20 +376,24 @@ if(h==='proxy'||h==='home')openProxy()}
 addEventListener('hashchange',show);
 
 /* settings */
-const def={theme:'dark',accent:'',clock:'12',name:'',snow:true,proxyEngine:'evergreen'};
+const def={theme:'dark',uiStyle:'seasonal',accent:'',clock:'12',name:'',snow:true,proxyEngine:'evergreen'};
 const cfg=Object.assign({},def,store.get('relay-cfg',{}),store.get('evergreen-cfg',{}));
 if(cfg.theme==='christmas')cfg.theme='dark';
+if(!['seasonal','oak'].includes(cfg.uiStyle))cfg.uiStyle='seasonal';
 if(!['evergreen','scramjet'].includes(cfg.proxyEngine))cfg.proxyEngine='evergreen';
 if(typeof cfg.scramjetUrl!=='string')cfg.scramjetUrl='';
 function apply(){const r=document.documentElement;
 if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.theme);
+if(cfg.uiStyle==='oak')r.setAttribute('data-ui','oak');else r.removeAttribute('data-ui');
 if(cfg.accent)r.style.setProperty('--accent',cfg.accent);else r.style.removeProperty('--accent');
 $$('#sAccent button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cfg.accent));
 $('#sTheme').value=cfg.theme;$('#sClock').value=cfg.clock;$('#sName').value=cfg.name;$('#sSnow').checked=cfg.snow;
+$('#sUiStyle').value=cfg.uiStyle;$('#sSnow').disabled=cfg.uiStyle==='oak';
 $('#sProxyEngine').value=cfg.proxyEngine;
 tick();dispatchEvent(new Event('themechange'))}
 function save(){store.set('evergreen-cfg',cfg);apply()}
 $('#sTheme').onchange=e=>{cfg.theme=e.target.value;save()};
+$('#sUiStyle').onchange=e=>{cfg.uiStyle=e.target.value;save()};
 $('#sAccent').onclick=e=>{const b=e.target.closest('button');if(b){cfg.accent=b.dataset.c;save()}};
 $('#sClock').onchange=e=>{cfg.clock=e.target.value;save()};
 $('#sName').oninput=e=>{cfg.name=e.target.value.trim().slice(0,24);store.set('evergreen-cfg',cfg);tick()};
@@ -575,6 +607,9 @@ const popularGames=[
 ];
 let games=store.get('relay-games',store.get('evergreen-games',[]));
 if(!Array.isArray(games))games=[];
+const gameRecentsKey='evergreen-game-recents';
+let recentGameUrls=store.get(gameRecentsKey,[]);
+if(!Array.isArray(recentGameUrls))recentGameUrls=[];
 games.forEach(g=>{
 if(g.name==='Retro Bowl'&&g.url==='https://www.retro-bowl.com/')g.url='https://retro-bowl-plus.vercel.app/';
 if(g.name==='Retro Bowl College'&&(g.url==='https://retrobowlcollegeunblocked.github.io/'||g.url==='https://dagamerzone.github.io/RetroBowlCollege/'))g.url='/retrobowlcollege/';
@@ -598,12 +633,30 @@ section.hidden=proxyHistory.length===0
 }
 function playGame(game){if(!/^https:\/\//i.test(game.url)&&!game.url.startsWith('/')){ $('#gameMsg').textContent='Embedded games need an HTTPS address.';$('#gameMsg').hidden=false;return}
 const gameUrl=game.url.startsWith('/')?new URL(game.url,location.origin).href:game.url;
+recentGameUrls=[game.url,...recentGameUrls.filter(url=>url!==game.url)].slice(0,12);
+store.set(gameRecentsKey,recentGameUrls);renderGames();
 $('#gameMsg').hidden=true;$('#playingName').textContent=game.name;$('#openGame').href=gameUrl;
 $('#gameFrame').src=gameUrl;$('#gamePlayer').hidden=false;$('#gamePlayer').scrollIntoView({behavior:'smooth',block:'start'})}
 function closeGame(){$('#gameFrame').src='about:blank';$('#gamePlayer').hidden=true}
 $('#closeGame').onclick=closeGame;
-function renderGames(){const l=$('#gameList');l.textContent='';
-games.forEach(g=>{const w=document.createElement('div');
+function renderGameCategories(){
+const select=$('#gameCategory'),selected=select.value,categories=[...new Set(games.map(g=>String(g.category||'Other').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+select.textContent='';
+const all=document.createElement('option');all.value='';all.textContent='All categories';select.appendChild(all);
+categories.forEach(category=>{const option=document.createElement('option');option.value=category;option.textContent=category;select.appendChild(option)});
+select.value=categories.some(category=>category.toLowerCase()===selected.toLowerCase())?selected:''
+}
+function renderGames(){const l=$('#gameList');l.textContent='';renderGameCategories();
+const query=$('#gameSearch').value.trim().toLowerCase(),category=$('#gameCategory').value.toLowerCase(),collection=$('#gameCollection').value;
+const filteredGames=games.filter(g=>{
+const name=String(g.name||''),gameCategory=String(g.category||'Other');
+if(query&&!`${name} ${gameCategory}`.toLowerCase().includes(query))return false;
+if(category&&gameCategory.toLowerCase()!==category)return false;
+if(collection==='favorites'&&!g.favorite)return false;
+if(collection==='recent'&&!recentGameUrls.includes(g.url))return false;
+return true
+});
+filteredGames.forEach(g=>{const w=document.createElement('div');w.className='game-card';
 const a=document.createElement('button');a.type='button';a.className='tile';a.onclick=()=>playGame(g);
 const cover=document.createElement('span');cover.className='game-cover';cover.setAttribute('aria-hidden','true');
 const category=(g.category||'').toLowerCase();
@@ -617,6 +670,10 @@ image.onload=()=>fallback.hidden=true;image.onerror=()=>image.hidden=true;cover.
 }
 const title=document.createElement('span');title.textContent=g.name;a.append(cover,title);
 const s=document.createElement('small');s.textContent=(g.category||'Game')+' · Play here';a.appendChild(s);
+const favorite=document.createElement('button');favorite.type='button';favorite.className='game-favorite';favorite.setAttribute('aria-pressed',String(!!g.favorite));
+favorite.setAttribute('aria-label',(g.favorite?'Remove ':'Add ')+g.name+' '+(g.favorite?'from':'to')+' favorites');
+favorite.textContent=g.favorite?'★ Favorited':'☆ Favorite';
+favorite.onclick=()=>{g.favorite=!g.favorite;store.set('relay-games',games);renderGames()};
 const edit=document.createElement('button');edit.type='button';edit.className='game-cover-edit';edit.textContent=g.image?'Change cover':'Add cover';
 edit.onclick=event=>{
 event.stopPropagation();
@@ -630,14 +687,18 @@ g.image=value
 }else delete g.image;
 store.set('relay-games',games);renderGames()
 };
-w.append(a,edit);l.appendChild(w)});
-$('#gameEmpty').hidden=games.length>0}
+ w.append(a,favorite,edit);l.appendChild(w)});
+$('#gameEmpty').hidden=games.length>0;
+$('#gameNoResults').hidden=games.length===0||filteredGames.length>0}
+$('#gameSearch').oninput=renderGames;
+$('#gameCategory').onchange=renderGames;
+$('#gameCollection').onchange=renderGames;
 $('#gameForm').onsubmit=e=>{e.preventDefault();const url=$('#gUrl').value.trim();
 if(!/^https:\/\//i.test(url))return;
 const image=$('#gImage').value.trim();
 if(image){try{if(new URL(image).protocol!=='https:')throw new Error('not https')}
 catch{$('#gameMsg').textContent='Cover images must use a valid HTTPS URL.';$('#gameMsg').hidden=false;return}}
-games.push({name:$('#gName').value.trim(),url,...(image?{image}:{})});store.set('relay-games',games);e.target.reset();renderGames()};
+games.push({name:$('#gName').value.trim(),url,category:$('#gCategory').value,...(image?{image}:{})});store.set('relay-games',games);e.target.reset();renderGames()};
 renderGames();
 
 /* duck clicker */
